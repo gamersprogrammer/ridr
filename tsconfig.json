@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    // ... all your other existing options ...
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  }
+}
