@@ -105,13 +105,15 @@ Make sure you have [Node.js](https://nodejs.org/) installed.
    cd vite-project
 ```
 2. **Install all required dependencies:**
-(You only need to do this the first time, or if new packages are added)
-```npm install
+```bash
+   npm install
 ```
 3.**Start the development server:**
-```npm run dev
+```bash
+   npm run dev
    yarn dev
 ```
 4. **View the live application:**
-```Once the server starts, open your web browser and go to the link provided in your terminal (usually http://localhost:5173)
+```bash
+   http://localhost:5173
 ```
