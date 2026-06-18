@@ -27,7 +27,7 @@ The Soars Auto Global Platform is a modern, responsive web application designed 
 * **Customization Requests:** "Build Your Car" and "Modify My Car" ticketing systems.
 * **Lead Generation:** Quote requests and direct WhatsApp/Email integration.
 
-### 👤 Customer Portal
+### Customer Portal
 * **Dashboard:** Track service bookings, purchase requests, and modification tickets.
 * **Saved Items:** Bookmark vehicles and equipment for future review.
 * **Document Management:** Access quotes, invoices, and service histories.
@@ -86,6 +86,7 @@ src/
 ├── store/                  # Zustand global state slices
 ├── App.tsx                 # Root component
 └── main.tsx                # React DOM render entry point
+```
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
@@ -102,11 +103,15 @@ Make sure you have [Node.js](https://nodejs.org/) installed.
 1. **Navigate to the project folder:**
 ```bash
    cd vite-project
+```
 2. **Install all required dependencies:**
 (You only need to do this the first time, or if new packages are added)
 ```npm install
+```
 3.**Start the development server:**
 ```npm run dev
    yarn dev
+```
 4. **View the live application:**
-Once the server starts, open your web browser and go to the link provided in your terminal (usually http://localhost:5173)
+```Once the server starts, open your web browser and go to the link provided in your terminal (usually http://localhost:5173)
+```
