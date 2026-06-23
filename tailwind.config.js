@@ -5,7 +5,14 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        // Core Campus Brand Colors
+        'brand-green': '#146321',    // Your signature accent
+        'premium-white': '#fafafa',  // Your layout background canvas
+        'card-surface': '#ffffff',   // Flat white Google-style surfaces
+      }
+    },
   },
   plugins: [],
 }
