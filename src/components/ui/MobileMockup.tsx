@@ -89,7 +89,7 @@ export const MobileMockup: React.FC = () => {
                 </p>
               </div>
               <div>
-                <span className="text-[9px] font-normal uppercase tracking-wider  text-blue-500 rounded-md">
+                <span className="text-[9px] font-normal  tracking-wider  text-blue-500 rounded-md">
                   Student
                 </span>
               </div>

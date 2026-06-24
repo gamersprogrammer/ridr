@@ -68,7 +68,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
 
         {/* Profile Role Selector */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">
+          <label className="block text-xs font-bold  tracking-wider text-neutral-400 mb-2">
             Campus Profile Designation
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -100,7 +100,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
 
         {/* 🟢 NEW: Onboarding Email Option Toggle Segment */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">
+          <label className="block text-xs font-bold  tracking-wider text-neutral-400 mb-2">
             Authentication Method
           </label>
           <div className="flex bg-neutral-100 p-1 rounded-xl">

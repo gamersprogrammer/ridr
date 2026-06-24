@@ -18,7 +18,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   onLinkClick,
 }) => {
   return (
-    <div className="bg-futo-card border border-neutral-200 rounded-3xl p-8 hover:shadow-md transition-all duration-200 flex flex-col justify-between text-left group">
+    <div className="bg-card-surface border border-neutral-200 rounded-3xl p-8 hover:shadow-md transition-all duration-200 flex flex-col justify-between text-left group">
       <div className="space-y-5">
         {/* Soft 5% opacity tint circle matching your FUTO Green accent */}
         <div className="w-12 h-12 rounded-full bg-brand-green/5 flex items-center justify-center text-brand-green">
@@ -29,7 +29,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
           <h3 className="text-lg font-semibold text-neutral-900 tracking-tight">
             {title}
           </h3>
-          <p className="text-sm text-neutral-500 leading-relaxed font-normal">
+          <p className="text-xs text-neutral-500 leading-relaxed font-normal">
             {description}
           </p>
         </div>

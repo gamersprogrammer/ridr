@@ -39,7 +39,7 @@ interface ManifestItem {
 const ActiveFleetRegistry: React.FC<{ buses: RegisteredBus[] }> = memo(({ buses }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
         Deployed Fleet Registry ({buses.length})
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -79,14 +79,14 @@ ActiveFleetRegistry.displayName = 'ActiveFleetRegistry';
 const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: string) => void }> = memo(({ ledger, onToggleStatus }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
         Live Manifest Log & Validation Ledger
       </h3>
       <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-400 uppercase tracking-wider select-none">
+              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-400  tracking-wider select-none">
                 <th className="py-4 px-6 text-left">Passenger Identity Map</th>
                 <th className="py-4 px-6 text-left">Target Vehicle Profile</th>
                 <th className="py-4 px-6 text-center">Seat Slot</th>

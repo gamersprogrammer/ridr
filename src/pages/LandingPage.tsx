@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Bus, MapPin, Clock, ShieldCheck, ArrowRight, CheckCircle2, Car, Search, Navigation, RefreshCw 
 } from 'lucide-react';
 
-// Component Based Architecture Imports
+// Core Layout & UI Primitive Components
 import { Header } from '@/components/common/Header';
 import { Footer } from '@/components/common/Footer';
 import { Button } from '@/components/ui/Button';
@@ -12,13 +12,16 @@ import { Badge } from '@/components/ui/Badge';
 import { FeatureCard } from '@/components/ui/FeatureCard';
 import { MobileMockup } from '@/components/ui/MobileMockup';
 
+// 🟢 New Feature-Driven Layout Sections
+import { ImageCardFeatureGrid } from '@/features/landing/components/ImageCardFeatureGrid';
+import { FAQSection } from '@/features/landing/components/FAQSection';
+import { CTABanner } from '@/features/landing/components/CTABanner';
+
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   
   // Interactive Walkthrough Player State
   const [activeStep, setActiveStep] = useState(0);
-
-  // Auto-advance simulated walkthrough steps when playing
 
   const demoSteps = [
     { title: 'Select Route', desc: 'Pick your pickup location and campus destination.' },
@@ -26,7 +29,6 @@ export const LandingPage: React.FC = () => {
     { title: 'Get Boarding Pass', desc: 'Instant priority pass generated for boarding.' },
   ];
 
-  // Component Data for Google-Style Product Cards
   const featuresData = [
     {
       title: 'Real-Time Routing',
@@ -55,9 +57,9 @@ export const LandingPage: React.FC = () => {
       <Header />
 
       {/* Main Page Layout Wrapper */}
-      <main className="flex-1">
+      <main className="flex-1 overflow-hidden">
         
-        {/* 1. Hero Content & Live Transit Monitor Block */}
+        {/* 1. HERO CONTENT & LIVE TRANSIT MONITOR BLOCK */}
         <section className="max-w-7xl mx-auto px-6 pt-16 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
           <div className="lg:col-span-6 space-y-6 text-left">
             <Badge variant="brand">Campus Mobility Ecosystem</Badge>
@@ -89,24 +91,21 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          
-            <MobileMockup />
+          <MobileMockup />
         </section>
 
-        {/* 2. Interactive Video Interactive Onboarding Simulation Block */}
+        {/* 2. INTERACTIVE ONBOARDING SIMULATION BLOCK */}
         <section className="bg-card-surface border-t border-b border-neutral-200/60 py-20">
           <div className="max-w-7xl mx-auto px-6 text-center">
             
-            {/* Headings */}
             <div className="max-w-2xl mx-auto mb-12 space-y-3">
               <h2 className="text-3xl font-bold tracking-tight text-neutral-900">See How It Works</h2>
-              <p className="text-neutral-500 text-sm">Experience the simple 3-step booking loop engineered for daily transit.</p>
+              <p className="text-neutral-500 font-normal text-xs">Experience the simple 3-step booking loop engineered for daily transit.</p>
             </div>
 
-            {/* Split Interface Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center max-w-5xl mx-auto">
               
-              {/* Left Pane: Stepper Selection Column Controls */}
+              {/* Left Pane: Stepper Controls */}
               <div className="lg:col-span-4 space-y-4 text-left order-2 lg:order-1">
                 {demoSteps.map((step, index) => {
                   const isActive = activeStep === index;
@@ -141,28 +140,28 @@ export const LandingPage: React.FC = () => {
                 })}
               </div>
 
-              {/* Right Pane: High-Fidelity Static Image/Graphic Display Frame */}
+              {/* Right Pane: High-Fidelity Static Display Frame */}
               <div className="lg:col-span-8 order-1 lg:order-2 w-full">
                 <div className="w-full aspect-video bg-premium-white rounded-3xl overflow-hidden relative shadow-md border border-neutral-200 flex flex-col justify-center items-center p-8 select-none">
                   
-                  {/* 🟢 STEP 1 VISUAL GRAPHIC: Routing Matrix */}
+                  {/* STEP 1 VISUAL: Routing Matrix */}
                   {activeStep === 0 && (
                     <div className="w-full max-w-sm space-y-4 animate-in fade-in duration-200">
-                      <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md uppercase tracking-wider">
+                      <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md tracking-wider">
                         Step 1: Interface Route Input
                       </span>
                       <div className="space-y-2.5">
                         <div className="bg-card-surface border border-neutral-300 p-3.5 rounded-xl flex items-center gap-3 shadow-xs">
                           <Navigation className="w-4 h-4 text-brand-green shrink-0" />
                           <div className="text-left">
-                            <p className="text-[10px] uppercase font-bold tracking-wider text-neutral-400">Pickup Terminal</p>
+                            <p className="text-[10px] font-bold tracking-wider text-neutral-400">Pickup Terminal</p>
                             <p className="text-xs font-semibold text-neutral-800">Ihiagwa Gate Terminal</p>
                           </div>
                         </div>
                         <div className="bg-card-surface border border-neutral-300 p-3.5 rounded-xl flex items-center gap-3 shadow-xs">
                           <MapPin className="w-4 h-4 text-neutral-400 shrink-0" />
                           <div className="text-left">
-                            <p className="text-[10px] uppercase font-bold tracking-wider text-neutral-400">Destination</p>
+                            <p className="text-[10px] font-bold tracking-wider text-neutral-400">Destination</p>
                             <p className="text-xs font-semibold text-neutral-800">SEET Head Complex</p>
                           </div>
                         </div>
@@ -170,11 +169,11 @@ export const LandingPage: React.FC = () => {
                     </div>
                   )}
 
-                  {/* 💺 STEP 2 VISUAL GRAPHIC: 8-Passenger Seat Matrix */}
+                  {/* STEP 2 VISUAL: 8-Passenger Seat Matrix */}
                   {activeStep === 1 && (
                     <div className="w-full max-w-sm space-y-4 animate-in fade-in duration-200">
                       <div className="text-center">
-                        <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md uppercase tracking-wider mb-2">
+                        <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md tracking-wider mb-2">
                           Step 2: Assign Seat Allocation
                         </span>
                         <p className="text-xs font-medium text-neutral-400">Select an open index slot from the layout</p>
@@ -204,10 +203,10 @@ export const LandingPage: React.FC = () => {
                     </div>
                   )}
 
-                  {/* 🎫 STEP 3 VISUAL GRAPHIC: Pass Generation Receipt */}
+                  {/* STEP 3 VISUAL: Pass Generation Receipt */}
                   {activeStep === 2 && (
                     <div className="w-full max-w-xs text-center space-y-4 animate-in fade-in duration-200">
-                      <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md uppercase tracking-wider">
+                      <span className="inline-block text-[10px] font-bold text-brand-green bg-card-surface border border-brand-green px-2.5 py-1 rounded-md tracking-wider">
                         Step 3: Access Boarding Pass
                       </span>
                       <div className="bg-card-surface border border-neutral-300 rounded-2xl p-5 shadow-sm space-y-3.5">
@@ -230,14 +229,13 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. Google-Inspired Product Feature Section Component Loop */}
+        {/* 3. GOOGLE-INSPIRED PRODUCT FEATURE SECTION */}
         <section className="py-24 max-w-7xl mx-auto px-6">
           <div className="max-w-2xl text-left mb-16 space-y-2">
             <h2 className="text-3xl font-bold tracking-tight text-neutral-900">Engineered for Campus Systems</h2>
-            <p className="text-neutral-500 text-sm">Clean. Direct. Accessible across all core university infrastructures.</p>
+            <p className="text-neutral-500 text-xs">Clean. Direct. Accessible across all core university infrastructures.</p>
           </div>
 
-          {/* Mapping Data Struct Arrays cleanly inside FeatureCard Components */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {featuresData.map((feature, index) => (
               <FeatureCard
@@ -251,6 +249,15 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
         </section>
+
+        {/* 🟢 4. PREMIUM IMAGE-CARD UI MATRIX SECTION */}
+        <ImageCardFeatureGrid />
+
+        {/* 🟢 5. ACCORDION FREQUENTLY ASKED QUESTIONS SECTION */}
+        <FAQSection />
+
+        {/* 🟢 6. HIGH-IMPACT CALL-TO-ACTION CONVERSION BANNER */}
+        <CTABanner onActionClick={() => navigate('/signup')} />
 
       </main>
 

@@ -21,7 +21,7 @@ export const UserSidebar: React.FC<UserSidebarProps> = memo(({ currentTab, onTab
         <span className="font-bold text-xl text-neutral-900 block leading-none">rid<span className="text-brand-green text-4xl">R</span></span>
           <div className="text-left">
             <span className="font-normal text-xs text-neutral-900 block leading-none">user</span>
-            <span className="text-[10px] text-brand-green font-normal uppercase tracking-wider mt-1 block">Student Pass</span>
+            <span className="text-[10px] text-brand-green font-normal  tracking-wider mt-1 block">Student Pass</span>
           </div>
         </div>
 

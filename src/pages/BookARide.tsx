@@ -92,7 +92,7 @@ export const BookARide: React.FC = () => {
       setIsSubmitting(false);
       setIsPaymentModalOpen(false);
       
-      alert(`Booking Successful! Pass assigned to position ${selectedSeatId.toUpperCase()} on ${selectedBus.name}. Passenger data synchronized with driver console dispatch system.`);
+      alert(`Booking Successful! Pass assigned to position ${selectedSeatId} on ${selectedBus.name}. Passenger data synchronized with driver console dispatch system.`);
       
       // Flush active selection slots smoothly
       setSelectedSeatId(null);
@@ -118,14 +118,16 @@ export const BookARide: React.FC = () => {
             <h3 className="text-xs font-bold tracking-wider text-neutral-400 text-left mb-2">
               Available Vehicles
             </h3>
-            {MOCK_BUSES.map((bus) => (
-              <BusOptionCard
-                key={bus.id}
-                bus={bus}
-                isSelected={selectedBusId === bus.id}
-                onSelect={handleBusSelect}
-              />
-            ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {MOCK_BUSES.map((bus) => (
+                  <BusOptionCard 
+                    key={bus.id} 
+                    bus={bus} 
+                    isSelected={selectedBusId === bus.id} 
+                    onSelect={handleBusSelect} 
+                  />
+                ))}
+            </div>
           </div>
 
           {/* RIGHT SECTION: 8-Passenger Matrix Grid Viewport */}

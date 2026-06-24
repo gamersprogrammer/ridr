@@ -27,7 +27,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
           <span className="font-bold text-xl text-neutral-900 block leading-none">rid<span className="text-brand-green text-4xl">R</span></span>
           <div className="text-left">
             <span className="font-normal text-xs text-neutral-900 block leading-none">admin</span>
-            <span className="text-[10px] text-brand-green/80 font-normal uppercase tracking-wider mt-1 block">v1.0 Admin</span>
+            <span className="text-[10px] text-brand-green/80 font-normal  tracking-wider mt-1 block">v1.0 Admin</span>
           </div>
         </div>
 

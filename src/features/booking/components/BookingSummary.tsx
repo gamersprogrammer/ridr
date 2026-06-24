@@ -31,7 +31,7 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
             {selectedSeatId ? `Assigned Position: ${selectedSeatId.toUpperCase()}` : 'Please select an open seat slot'}
           </p>
         </div>
-        <span className="text-[11px] font-normal uppercase tracking-wider text-blue-500 rounded-lg">
+        <span className="text-[11px] font-normal  tracking-wider text-blue-500 rounded-lg">
           {userRole}
         </span>
       </div>

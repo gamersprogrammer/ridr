@@ -19,7 +19,7 @@ interface PaymentLedgerProps {
 export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onToggleStatus }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
         Live Manifest Log & Validation Ledger
       </h3>
       
@@ -27,7 +27,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onTog
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-400 uppercase tracking-wider select-none">
+              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-400  tracking-wider select-none">
                 <th className="py-4 px-6 text-left">Passenger Identity Map</th>
                 <th className="py-4 px-6 text-left">Target Vehicle Profile</th>
                 <th className="py-4 px-6 text-center">Seat Slot</th>
@@ -65,7 +65,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onTog
                     
                     {/* Allocated Grid Coordinate Slot */}
                     <td className="py-4 px-6 text-center font-mono font-black text-brand-green text-sm">
-                      {row.seat.toUpperCase()}
+                      {row.seat.to()}
                     </td>
                     
                     {/* Transaction Amount Value */}

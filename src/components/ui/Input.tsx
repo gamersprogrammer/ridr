@@ -10,7 +10,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, icon: Icon, error, className = '', ...props }, ref) => {
     return (
       <div className="w-full text-left">
-        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+        <label className="block text-xs font-bold  tracking-wider text-neutral-400 mb-1.5">
           {label}
         </label>
         <div className="relative">
