@@ -16,19 +16,19 @@ export const Footer: React.FC = () => {
         <div className="flex gap-6 justify-center items-center">
           <a 
             href="#privacy" 
-            className="hover:text-futo-green hover:underline transition-colors duration-150"
+            className="hover:text-brand-green hover:underline transition-colors duration-150"
           >
             Privacy Policy
           </a>
           <a 
             href="#terms" 
-            className="hover:text-futo-green hover:underline transition-colors duration-150"
+            className="hover:text-brand-green hover:underline transition-colors duration-150"
           >
             Terms of Service
           </a>
           <a 
             href="#support" 
-            className="hover:text-futo-green hover:underline transition-colors duration-150"
+            className="hover:text-brand-green hover:underline transition-colors duration-150"
           >
             Infrastructure Support
           </a>

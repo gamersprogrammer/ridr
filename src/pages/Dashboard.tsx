@@ -1,146 +1,159 @@
 import React, { useState } from 'react';
-import { Header } from '@/components/common/Header';
-import { Footer } from '@/components/common/Footer';
-import { 
-  BusOptionCard, 
-  SeatGrid, 
-  BookingSummary, 
-  BusVehicle, 
-  CampusSeat 
-} from '@/features/booking';
+import { useNavigate } from 'react-router-dom';
+import { Car, Wallet, Clock, CheckCircle2, Search } from 'lucide-react';
 
-// 1. Mock Data optimized for FUTO Campus transit options
-const MOCK_BUSES: BusVehicle[] = [
-  {
-    id: 'bus-01',
-    name: 'Campus Coach 01 (SEET Route)',
-    eta: '2 mins',
-    departureTime: '13:30',
-    availableSeats: 3,
-    totalSeats: 8,
-    price: '₦200',
-  },
-  {
-    id: 'bus-02',
-    name: 'Campus Coach 02 (Ihiagwa Gate)',
-    eta: '7 mins',
-    departureTime: '13:40',
-    availableSeats: 6,
-    totalSeats: 8,
-    price: '₦200',
-  },
-  {
-    id: 'bus-03',
-    name: 'Staff Shuttle (Pilot Run)',
-    eta: '12 mins',
-    departureTime: '13:45',
-    availableSeats: 1,
-    totalSeats: 8,
-    price: '₦300',
-  },
-];
+// Isolated Structural Module Dependencies
+import { UserSidebar } from '@/features/dashboard/components/UserSidebar';
+import { UserStatCard } from '@/features/dashboard/components/UserStatCard';
+import { ActiveTicketToken } from '@/features/dashboard/components/ActiveTicketToken';
+import { WalletTopUp } from '@/features/dashboard/components/WalletTopup';
+import { TripHistoryLedger, HistoricTrip } from '@/features/dashboard/components/TripHistoryLedger';
 
-const MOCK_SEATS: CampusSeat[] = [
-  { id: 'bs1', status: 'occupied' },
-  { id: 'bs2', status: 'occupied' },
-  { id: 'bs3', status: 'available' },
-  { id: 'bs4', status: 'available' },
-  { id: 'bs5', status: 'occupied' },
-  { id: 'bs6', status: 'available' },
-  { id: 'bs7', status: 'occupied' },
-  { id: 'bs8', status: 'available' },
-];
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
-export const DashboardPage: React.FC = () => {
-  // 2. Centralized Layout State Coordination
-  const [selectedBusId, setSelectedBusId] = useState<string | null>(MOCK_BUSES[0].id);
-  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+export const UserDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const [currentTab, setCurrentTab] = useState('overview');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Find the selected bus object details
-  const selectedBus = MOCK_BUSES.find((b) => b.id === selectedBusId);
+  const [userWallet, setUserWallet] = useState('₦2,400');
+  const [activeTicket] = useState({
+    ticketId: 'FUTO-0943-BS3',
+    busName: 'Campus Coach 02',
+    route: 'Ihiagwa Gate Terminal ➔ SEET Head Complex',
+    seat: 'BS3',
+    time: '13:40',
+    driverPhone: '+234 803 111 2222'
+  });
 
-  // Clear assigned positions if the user flips vehicle options
-  const handleBusSelect = (id: string) => {
-    setSelectedBusId(id);
-    setSelectedSeatId(null);
-  };
+  const [tripHistory] = useState<HistoricTrip[]>([
+    { id: 't-901', date: '2026-06-22', route: 'Ihiagwa Gate ➔ SEET Head', busName: 'Campus Coach 02', seat: 'BS4', fare: '₦1200', status: 'Completed' },
+    { id: 't-902', date: '2026-06-19', route: 'Bank Road ➔ SOSC Complex', busName: 'Campus Coach 01', seat: 'BS1', fare: '₦1200', status: 'Completed' },
+    { id: 't-903', date: '2026-06-15', route: 'FUTO Plaza ➔ Engineering Lab', busName: 'Staff Shuttle', seat: 'BS6', fare: '₦1300', status: 'Canceled' },
+  ]);
 
-  const handleConfirmBooking = () => {
-    if (!selectedSeatId || !selectedBus) return;
-    setIsSubmitting(true);
-
-    // Simulate payment clearance & ticket pass configuration emission
-    setTimeout(() => {
-      setIsSubmitting(false);
-      alert(`Booking Successful! Assigned Position: ${selectedSeatId.toUpperCase()} on ${selectedBus.name}`);
-      setSelectedSeatId(null);
-    }, 2000);
+  const handleApplyVoucherCode = (pin: string) => {
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setUserWallet('₦4,400'); // Emulate value increment adjustments
+        alert('Voucher verification cleared! ₦2,000 applied safely to wallet pass balance.');
+        resolve();
+      }, 1000);
+    });
   };
 
   return (
-    <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex flex-col justify-between pb-48">
-      {/* Central Navigation */}
-      <Header />
+    <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex">
+      
+      {/* 1. Left Nav Sidebar Canvas Area */}
+      <UserSidebar currentTab={currentTab} onTabChange={setCurrentTab} />
 
-      {/* Main Structural Grid */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
-        <div className="text-left mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">Reserve Your Seat</h1>
-          <p className="text-sm text-neutral-500 mt-1">Select an active shuttle route to view available seat matrices.</p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* LEFT SIDE: Active Shuttle Fleet Container */}
-          <div className="lg:col-span-7 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 text-left mb-2">
-              Available Vehicles
-            </h3>
-            {MOCK_BUSES.map((bus) => (
-              <BusOptionCard
-                key={bus.id}
-                bus={bus}
-                isSelected={selectedBusId === bus.id}
-                onSelect={handleBusSelect}
-              />
-            ))}
+      {/* 2. Main Workspaces Block Container */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto max-h-screen">
+        
+        {/* Responsive Desktop System Top Header Grid Bar */}
+        <header className="bg-card-surface border-b border-neutral-200 px-8 py-4 flex items-center justify-between shrink-0 sticky top-0 z-30">
+          <div className="w-80 hidden sm:block">
+            <Input 
+              placeholder="Search historical files, tickets..."
+              icon={Search}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="!py-2.5"
+            />
           </div>
 
-          {/* RIGHT SIDE: 8-Passenger Physical Map Grid */}
-          <div className="lg:col-span-5 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 text-left mb-2">
-              Shuttle Seating Chart
-            </h3>
-            {selectedBusId ? (
-              <SeatGrid
-                seats={MOCK_SEATS}
-                selectedSeatId={selectedSeatId}
-                onSeatSelect={(id) => setSelectedSeatId(id)}
-              />
-            ) : (
-              <div className="bg-card-surface border border-neutral-200 rounded-3xl p-8 text-center text-sm text-neutral-400">
-                Please select a shuttle variant from the left pane to initialize seat selection grid.
+          <div className="flex items-center gap-4 ml-auto text-left select-none">
+            <Button 
+              onClick={() => navigate('/book-a-ride')}
+              className="!bg-brand-green !text-premium-white !rounded-xl !py-2.5 !px-4 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+            >
+              <Car className="w-3.5 h-3.5" />
+              <span>Book a Ride</span>
+            </Button>
+            <div className="h-8 w-px bg-neutral-200" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 bg-neutral-100 border border-neutral-200 font-bold rounded-xl flex items-center justify-center text-sm text-neutral-700">
+                V
               </div>
-            )}
+              <div className="hidden xs:block">
+                <span className="block text-xs font-bold text-neutral-900 leading-none">Valentine Ezeonyeasi</span>
+                <span className="block text-[10px] text-neutral-400 font-semibold mt-1">Student Account • Verified</span>
+              </div>
+            </div>
           </div>
+        </header>
+
+        {/* 3. Operational Active Tab Display Viewport */}
+        <div className="p-8 flex-1">
+          
+          {/* OVERVIEW CONTENT VIEW */}
+          {currentTab === 'overview' && (
+            <div className="space-y-8 animate-in fade-in duration-200">
+              <div className="text-left">
+                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Passenger Dashboard</h1>
+                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Manage virtual ticket indices and tracking profiles</p>
+              </div>
+
+              {/* Stat Cards Matrix Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                <UserStatCard title="Account Balance" value={userWallet} icon={Wallet} context="Available Transit Funds Pass" />
+                <UserStatCard title="Completed Runs" value="14 Total" icon={CheckCircle2} context="Historical campus route operations" />
+                <UserStatCard title="Active Reservations" value={activeTicket ? '1 Active' : '0 Active'} icon={Clock} context="Scheduled platform allocations" />
+              </div>
+
+              {/* Dynamic Splits Layout mapping */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="xl:col-span-8 w-full">
+                  <ActiveTicketToken ticket={activeTicket} />
+                </div>
+                <div className="xl:col-span-4 w-full">
+                  <WalletTopUp onApplyVoucher={handleApplyVoucherCode} />
+                </div>
+              </div>
+
+              <TripHistoryLedger trips={tripHistory} />
+            </div>
+          )}
+
+          {/* HISTORIC TRIPS MATRIX VIEW */}
+          {currentTab === 'trips' && (
+            <div className="space-y-6 animate-in fade-in duration-200 text-left">
+              <div>
+                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">My Historical Journeys</h1>
+                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Audit complete route matrices logs and validation stamps</p>
+              </div>
+              <TripHistoryLedger trips={tripHistory} />
+            </div>
+          )}
+
+          {/* FINANCIAL MANAGEMENT WORKSPACE CARD */}
+          {currentTab === 'wallet' && (
+            <div className="space-y-6 animate-in fade-in duration-200 text-left">
+              <div>
+                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Wallet Accounts Core</h1>
+                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Manage electronic transit points and top-up credentials</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 max-w-md bg-card-surface border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-xs">
+                  <span className="text-xs font-bold text-neutral-400  tracking-wider block">Current Wallet Liquidity</span>
+                  <span className="block text-3xl font-black text-neutral-900 leading-none">{userWallet}</span>
+                  <div className="h-px bg-neutral-100 my-2" />
+                  <Input label="Enter Load Amount (₦)" placeholder="e.g. 2000" type="number" className="!py-2.5" />
+                  <Button variant="primary" className="!w-full !bg-brand-green !text-premium-white !rounded-xl text-xs font-bold py-3">
+                    Proceed to Payment Gateway
+                  </Button>
+                </div>
+                <div className="md:col-span-6 w-full">
+                  <WalletTopUp onApplyVoucher={handleApplyVoucherCode} />
+                </div>
+              </div>
+            </div>
+          )}
 
         </div>
-      </main>
-
-      {/* FIXED ACTION COMPONENT: Slid into place cleanly */}
-      {selectedBus && (
-        <BookingSummary
-          selectedBusName={selectedBus.name}
-          selectedSeatId={selectedSeatId}
-          price={selectedBus.price}
-          userRole="Student" // Dynamically swap based on auth profile data pipelines later
-          onConfirm={handleConfirmBooking}
-          isLoading={isSubmitting}
-        />
-      )}
-
-      <Footer />
+      </div>
     </div>
   );
 };

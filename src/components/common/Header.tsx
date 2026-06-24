@@ -1,61 +1,121 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Menu, X, LayoutDashboard, Car, User2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+
+// Centralized navigation contract array to keep markup clean and DRY
+const NAV_LINKS = [
+  { label: 'Dashboard', path: '/userdashboard', icon: LayoutDashboard },
+  { label: 'Book a Ride', path: '/book-a-ride', icon: Car },
+  { label: 'My Profile', path: '/profile', icon: User2 },
+];
 
 export const Header: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
   const handleNavigation = (path: string) => {
     navigate(path);
-    setIsMenuOpen(false); // Close mobile drawer seamlessly upon routing action
+    setIsMenuOpen(false); // Seamlessly dismiss drawer frame on execution
   };
 
   return (
-    <header className="w-full bg-card-surface sticky top-0 z-50 backdrop-blur-sm">
+    <header className="w-full bg-card-surface sticky top-0 z-50 border-b border-neutral-200/60 shadow-xs">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between relative">
         
-        {/* Institutional Branding Group */}
+        {/* 1. Institutional Branding Logo Layout */}
         <div 
           onClick={() => handleNavigation('/')} 
           className="flex items-center gap-3 cursor-pointer select-none group"
         >
-          <div className="w-10 h-10 bg-brand-green rounded-full flex items-center justify-center text-premium-white font-black text-xl transition-transform group-hover:scale-[1.02]">
-            ridR
-          </div>
-
+          <span className="font-bold text-xl tracking-tight text-neutral-900 transition-colors group-hover:text-brand-green">
+            rid<span className="text-brand-green text-4xl">R</span>
+          </span>
         </div>
 
-        {/* 💻 DESKTOP ACTIONS: Hidden on mobile screens, scales up to flex grid layout */}
+        {/* 2. 💻 DESKTOP CENTER NAVIGATION LINK ARRAY */}
+        <nav className="hidden md:flex items-center gap-8">
+          {NAV_LINKS.map((link) => {
+            const isActive = location.pathname === link.path;
+            const LinkIcon = link.icon;
+            
+            return (
+              <button
+                key={link.path}
+                type="button"
+                onClick={() => handleNavigation(link.path)}
+                className={`
+                  flex items-center gap-2 text-sm font-medium transition-colors duration-150 outline-none focus-visible:text-brand-green
+                  ${isActive ? 'text-brand-green font-bold' : 'text-neutral-500 hover:text-brand-green'}
+                `}
+              >
+                <LinkIcon className={`w-4 h-4 ${isActive ? 'text-brand-green' : 'text-neutral-400'}`} />
+                <span>{link.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* 3. 💻 DESKTOP ACTIONS PIPELINE CONTAINER */}
         <div className="hidden md:flex items-center gap-5">
-          <Button 
+          <Button
             variant="primary" 
-            className="!py-2.5 !px-5 text-sm !rounded-full !bg-brand-green !text-premium-white"
-            onClick={() => handleNavigation('/signup')}
+            onClick={() => handleNavigation('/login')} 
+            className="px-8 text-xs font-medium text-neutral-500 hover:text-premium-white transition-colors focus:outline-none"
           >
-            Join Network
+            Sign In
           </Button>
+            {/* <Button 
+              variant="primary" 
+              className=" text-xs text-center text-premium-white !bg-brand-green !text-premium-white shadow-xs"
+              onClick={() => handleNavigation('/signup')}
+            >
+              Join Network
+            </Button> */}
         </div>
 
-        {/* 📱 HAMBURGER TOGGLE INTERACTION BUTTON: Visible exclusively on mobile viewports */}
+        {/* 4. 📱 MOBILE HAMBURGER ICON CONTROL TRIGGER */}
         <button
           type="button"
           onClick={toggleMenu}
           className="block md:hidden p-2 text-neutral-600 hover:text-brand-green focus:outline-none transition-colors"
-          aria-label="Toggle navigation menu"
+          aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={isMenuOpen}
         >
           {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
 
-        {/* 📱 MOBILE DROPDOWN DRAWER: Renders instantly when menu state is active */}
+        {/* 5. 📱 MOBILE RESPONSIVE DRAWER EXTENSION LAYER */}
         {isMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 right-0 bg-card-surface backdrop-blur-sm p-6 flex flex-col gap-4 shadow-lg animate-in fade-in slide-in-from-top-4 duration-200 z-50">
+          <nav className="md:hidden absolute top-full left-0 right-0 bg-card-surface border-b border-neutral-200 p-6 flex flex-col gap-3 shadow-lg animate-in fade-in slide-in-from-top-4 duration-200 z-50">
             
+            {/* Dynamic Mapped Link Blocks */}
+            {NAV_LINKS.map((link) => {
+              const isActive = location.pathname === link.path;
+              const LinkIcon = link.icon;
+              
+              return (
+                <button
+                  key={link.path}
+                  type="button"
+                  onClick={() => handleNavigation(link.path)}
+                  className={`
+                    w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-150 text-left outline-none
+                    ${isActive ? 'bg-brand-green/5 text-brand-green' : 'text-neutral-600 bg-premium-white hover:text-brand-green'}
+                  `}
+                >
+                  <LinkIcon className={`w-4 h-4 ${isActive ? 'text-brand-green' : 'text-neutral-500'}`} />
+                  <span>{link.label}</span>
+                </button>
+              );
+            })}
+
+            <div className="h-px bg-neutral-100 my-2" />
+
+            {/* Account Creation Access Controls CTA */}
             <Button 
               variant="primary" 
               className="!py-3 !w-full text-sm !rounded-xl !bg-brand-green !text-premium-white text-center shadow-md shadow-brand-green/10"
@@ -63,7 +123,7 @@ export const Header: React.FC = () => {
             >
               Join Network
             </Button>
-          </div>
+          </nav>
         )}
 
       </div>

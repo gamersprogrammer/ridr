@@ -1,9 +1,11 @@
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
-import { DashboardPage } from '@/pages/Dashboard';
+import { UserDashboard } from '@/pages/Dashboard';
 import { LoginPage } from '@/pages/Login';
 import { SignupPage } from '@/pages/Signup';
 import { LandingPage } from '@/pages/LandingPage';
+import {BookARide} from '@/pages/BookARide';
+import {CentralDashboard} from '@/pages/CentralDashboard';
 // Define application routes
 const router = createBrowserRouter([
   {
@@ -11,9 +13,17 @@ const router = createBrowserRouter([
     element: <LandingPage />,
   },
   {
-    path: '/dashboard',
-    element: <DashboardPage />,
+    path: '/book-a-ride',
+    element: <BookARide />,
+  },
+  {
+    path: '/userdashboard',
+    element: <UserDashboard />,
     // Future Note: You can add an errorElement: <NotFoundPage /> here
+  },
+  {
+    path: '/centraldashboard',
+    element: <CentralDashboard />,
   },
   {
     path: '/login',

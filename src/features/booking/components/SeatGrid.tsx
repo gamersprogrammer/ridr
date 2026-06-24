@@ -15,16 +15,16 @@ interface SeatGridProps {
 
 export const SeatGrid: React.FC<SeatGridProps> = ({ seats, selectedSeatId, onSeatSelect }) => {
   return (
-    <div className="w-full bg-futo-card border border-neutral-200 rounded-3xl p-6 text-center shadow-sm">
+    <div className="w-full bg-futo-card rounded-3xl p-6 text-center shadow-sm">
       <div className="mb-5">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 bg-neutral-100 px-3 py-1 rounded-full">
+        <span className="text-[10px] font-bold tracking-widest text-neutral-400 bg-neutral-100 px-3 py-1 rounded-full">
           Front / Windscreen Side
         </span>
       </div>
 
       {/* 2-Column Physical Grid representing an 8-passenger shuttle configuration */}
-      <div className="grid grid-cols-2 gap-4 max-w-[220px] mx-auto">
-        {seats.slice(0, 8).map((seat) => {
+      <div className="grid grid-cols-3 gap-4 max-w-[220px] mx-auto">
+        {seats.slice(0, 9).map((seat) => {
           const isSelected = selectedSeatId === seat.id;
           const isOccupied = seat.status === 'occupied';
 
@@ -37,8 +37,8 @@ export const SeatGrid: React.FC<SeatGridProps> = ({ seats, selectedSeatId, onSea
               className={`
                 aspect-square rounded-2xl flex flex-col items-center justify-center font-mono font-bold text-sm border transition-all duration-150 focus:outline-none
                 ${isOccupied ? 'bg-neutral-100 border-neutral-200 text-neutral-300 cursor-not-allowed' : ''}
-                ${!isOccupied && !isSelected ? 'bg-premium-white border-neutral-300 text-neutral-700 hover:border-futo-green' : ''}
-                ${isSelected ? 'bg-futo-green border-futo-green text-premium-white shadow-md shadow-futo-green/10' : ''}
+                ${!isOccupied && !isSelected ? 'bg-premium-white border-neutral-300 text-neutral-700 hover:border-brand-green' : ''}
+                ${isSelected ? 'bg-brand-green border-neutral-400 text-premium-white shadow-md shadow-brand-green/10' : ''}
               `}
             >
               <span>{seat.id.toUpperCase()}</span>
@@ -54,7 +54,7 @@ export const SeatGrid: React.FC<SeatGridProps> = ({ seats, selectedSeatId, onSea
           <span>Open</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3.5 h-3.5 bg-futo-green rounded-md" /> 
+          <div className="w-3.5 h-3.5 bg-brand-green rounded-md" /> 
           <span>Selected</span>
         </div>
         <div className="flex items-center gap-1.5">

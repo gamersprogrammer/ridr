@@ -1,1 +1,8 @@
 @import "tailwindcss";
+
+@theme {
+  /* 🟢 Tailwind v4 maps these CSS variables directly to utility classes */
+  --color-brand-green: #146321;
+  --color-premium-white: #fafafa;
+  --color-card-surface: #ffffff;
+}

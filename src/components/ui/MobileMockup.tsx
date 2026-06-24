@@ -49,7 +49,7 @@ export const MobileMockup: React.FC = () => {
             </div>
 
             {/* 🟢 MODAL UPGRADE: Opaque White Card Surface (No transparency on background or border) */}
-            <div className="w-full bg-card-surface border border-neutral-300 rounded-2xl p-3 shadow-md space-y-2 relative z-10 animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="w-full bg-premium-white/5 border border-neutral-300 rounded-2xl p-3 shadow-md space-y-2 relative z-10 animate-in fade-in slide-in-from-top-4 duration-300">
               <div className="flex items-center gap-2">
                 <div className="flex flex-col items-center w-3 shrink-0 relative">
                   <div className="w-1.5 h-1.5 rounded-full bg-brand-green" />
@@ -69,14 +69,14 @@ export const MobileMockup: React.FC = () => {
                 <Bus className="w-3.5 h-3.5" />
               </div>
               {/* 🟢 MODAL UPGRADE: Solid Green background with Solid White text (No background transparency or blur) */}
-              <span className="text-[9px] font-bold text-premium-white bg-brand-green px-2 py-0.5 rounded-full mt-1 border border-brand-green shadow-sm">
+              <span className="text-[9px] font-bold text-white/60 bg-[#14632180] px-2 py-0.5 rounded-full mt-1 border border-brand-green shadow-sm">
                 Bus 02 (8 Seater)
               </span>
             </div>
           </div>
 
           {/* Embedded BookingSummary Drawer View */}
-          <div className="w-full bg-premium-white border-t border-neutral-300 rounded-t-2xl p-4 shadow-lg relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-300">
+          <div className="w-full bg-white border-t border-neutral-300 rounded-t-2xl p-4 shadow-lg relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-300">
             
             <div className="w-8 h-0.5 bg-neutral-300 rounded-full mx-auto mb-3" />
 
@@ -85,12 +85,12 @@ export const MobileMockup: React.FC = () => {
                 <h4 className="font-bold text-sm text-neutral-900">Campus Shuttle 02</h4>
                 <p className="text-[10px] text-neutral-400 font-medium mt-0.5">
                   {/* 🟢 MODAL UPGRADE: Position badge is now sharp solid card-surface white with green borders and text */}
-                  Assigned Position: <span className="font-mono font-bold text-brand-green bg-card-surface px-1.5 py-0.5 rounded-md border border-brand-green">BS3</span>
+                  Assigned Position: BS3
                 </p>
               </div>
               <div>
-                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 bg-neutral-200 text-neutral-700 rounded-md">
-                  Student Priority
+                <span className="text-[9px] font-normal uppercase tracking-wider  text-blue-500 rounded-md">
+                  Student
                 </span>
               </div>
             </div>
@@ -102,9 +102,9 @@ export const MobileMockup: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
                 </svg>
-                <span>Transit ID Wallet Pass</span>
+                <span>Payment</span>
               </div>
-              <span className="font-bold text-xs text-neutral-900">₦200</span>
+              <span className="font-bold text-xs text-neutral-900">₦1200</span>
             </div>
 
             {/* Confirm Actions CTA */}
