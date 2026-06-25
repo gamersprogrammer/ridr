@@ -14,6 +14,7 @@ import { DriverChatRoom } from '@/features/admin/components/DriverChatRoom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input'; // 🟢 Importing your premium shared input primitive
 import { MobileAdminSidebar } from '@/features/admin/components/MobileAdminSidebar';
+import { SolanaTicketVerifier } from '@/features/admin/components/SolanaTicketVerifier';
 
 // Data Structures Contracts
 interface RegisteredBus {
@@ -306,6 +307,7 @@ export const CentralDashboard: React.FC = () => {
 
                 <div className="xl:col-span-7 w-full">
                   <RouteDistribution routes={MOCK_ROUTES} />
+                  {/* <SolanaTicketVerifier /> */}
                 </div>
               </div>
 

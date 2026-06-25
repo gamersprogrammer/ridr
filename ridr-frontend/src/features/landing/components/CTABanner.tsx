@@ -29,9 +29,9 @@ export const CTABanner: React.FC<CTABannerProps> = ({ onActionClick }) => {
         <div className="shrink-0 w-full lg:w-auto relative z-10">
           <Button
             onClick={onActionClick}
-            className="!w-full lg:!w-auto !bg-brand-green !text-premium-white !rounded-xl !py-4 !px-8 font-bold text-sm flex items-center justify-center gap-2 group transition active:scale-95 shadow-md shadow-brand-green/20"
+            className="!w-full lg:!w-auto !bg-brand-green !text-premium-white !rounded-xl  !px-8 font-bold text-sm max-md:text-xs flex items-center justify-center gap-2 group transition active:scale-95 shadow-md shadow-brand-green/20"
           >
-            <span>Initialize Account Pass</span>
+            <span>Get Started</span>
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </Button>
         </div>

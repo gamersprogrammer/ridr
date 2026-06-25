@@ -40,12 +40,12 @@ export const MobileUserSidebar: React.FC<MobileUserSidebarProps> = memo(({
           {/* Identity Mark Branding Row */}
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-brand-green rounded-xl flex items-center justify-center text-premium-white font-black text-lg shadow-xs">
-                r
-              </div>
+              <span className="font-bold text-xl text-neutral-900 block leading-none">
+                rid<span className="text-brand-green text-4xl">R</span>
+              </span>
               <div className="text-left">
-                <span className="font-bold text-base text-neutral-900 block leading-none">ridR Mobile</span>
-                <span className="text-[10px] text-brand-green font-bold uppercase tracking-wider mt-1 block">Student Pass</span>
+                <span className="font-normal text-xs text-neutral-900 block leading-none">user</span>
+                <span className="text-[10px] text-brand-green font-normal  tracking-wider mt-1 block">Student Pass</span> 
               </div>
             </div>
 
