@@ -10,35 +10,10 @@ import {
   CampusSeat 
 } from '@/features/booking';
 
-// 1. Mock Data optimized for FUTO Campus transit options
 const MOCK_BUSES: BusVehicle[] = [
-  {
-    id: 'bus-01',
-    name: 'Campus Coach 01',
-    eta: '2 mins',
-    departureTime: '13:30',
-    availableSeats: 3,
-    totalSeats: 8,
-    price: '₦1200',
-  },
-  {
-    id: 'bus-02',
-    name: 'Campus Coach 02',
-    eta: '7 mins',
-    departureTime: '13:40',
-    availableSeats: 6,
-    totalSeats: 8,
-    price: '₦1200',
-  },
-  {
-    id: 'bus-03',
-    name: 'Staff Shuttle',
-    eta: '12 mins',
-    departureTime: '13:45',
-    availableSeats: 1,
-    totalSeats: 8,
-    price: '₦1300',
-  },
+  { id: 'bus-01', name: 'Campus Coach 01', eta: '2 mins', departureTime: '13:30', availableSeats: 3, totalSeats: 8, price: '₦1200' },
+  { id: 'bus-02', name: 'Campus Coach 02', eta: '7 mins', departureTime: '13:40', availableSeats: 6, totalSeats: 8, price: '₦1200' },
+  { id: 'bus-03', name: 'Staff Shuttle', eta: '12 mins', departureTime: '13:45', availableSeats: 1, totalSeats: 8, price: '₦1300' },
 ];
 
 const MOCK_SEATS: CampusSeat[] = [
@@ -54,63 +29,48 @@ const MOCK_SEATS: CampusSeat[] = [
 ];
 
 export const BookARide: React.FC = () => {
-  // 2. Centralized Layout State Coordination
-  const [selectedBusId, setSelectedBusId] = useState<string | null>(MOCK_BUSES[0].id);
+  // 🟢 FIXED: Set initial state to null so the workflow requires a user action first
+  const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
   const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // 3. Mock Passenger Context (Pulled from authenticated user session tokens in production)
   const [passengerDetails] = useState({
     name: 'Ezeonyeasi Valentine',
     phone: '+234 803 123 4567',
   });
 
-  // Derived state to find the currently active bus object parameters
+  // Safely find the active bus reference from state mapping criteria
   const selectedBus = MOCK_BUSES.find((b) => b.id === selectedBusId);
 
-  // Reset seat allocation when switching vehicles to prevent bad assignments
   const handleBusSelect = (id: string) => {
     setSelectedBusId(id);
-    setSelectedSeatId(null);
+    setSelectedSeatId(null); // Automatically clear any seat reservations when vehicles switch
   };
 
-  // Intercept the checkout action to pop open the secure verification layer
   const handleOpenCheckoutOverview = () => {
     if (selectedSeatId && selectedBus) {
       setIsPaymentModalOpen(true);
     }
   };
 
-  // Final confirmation execution loop for payment validation
   const handleExecutePayment = () => {
     if (!selectedSeatId || !selectedBus) return;
     setIsSubmitting(true);
 
-    // Simulate database update and dispatch notification pipeline latency
     setTimeout(() => {
       setIsSubmitting(false);
       setIsPaymentModalOpen(false);
-      
-      alert(`Booking Successful! Pass assigned to position ${selectedSeatId} on ${selectedBus.name}. Passenger data synchronized with driver console dispatch system.`);
-      
-      // Flush active selection slots smoothly
+      alert(`Booking Successful! Pass assigned to position ${selectedSeatId} on ${selectedBus.name}.`);
       setSelectedSeatId(null);
     }, 2000);
   };
 
   return (
     <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex flex-col justify-between pb-48">
-      {/* Reusable Global Navigation Header */}
-      <Header />
-
+      
       {/* Main Grid Viewport */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
-        <div className="text-left mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">Reserve Your Seat</h1>
-          <p className="text-sm text-neutral-500 mt-1">Select an active shuttle route to view available seat matrices.</p>
-        </div>
-
+      <main className="flex-1 max-w-7xl mx-auto w-full px-6 py-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* LEFT SECTION: Active Fleet Cards Container */}
@@ -142,8 +102,9 @@ export const BookARide: React.FC = () => {
                 onSeatSelect={(id) => setSelectedSeatId(id)}
               />
             ) : (
-              <div className="bg-card-surface border border-neutral-200 rounded-3xl p-8 text-center text-sm text-neutral-400">
-                Please select a shuttle variant from the left pane to initialize seat selection grid.
+              /* 🟢 Beautiful Empty State Fallback */
+              <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center text-xs font-medium text-neutral-400 select-none animate-in fade-in duration-200">
+                Please select an active shuttle variant from the left panel to initialize the passenger seating grid.
               </div>
             )}
           </div>
@@ -151,19 +112,21 @@ export const BookARide: React.FC = () => {
         </div>
       </main>
 
-      {/* FIXED ACTION SHEETS CONTAINER */}
+      {/* 🟢 DYNAMIC FIXED ACTION BAR: Displays only when a bus has been selected */}
       {selectedBus && (
-        <BookingSummary
-          selectedBusName={selectedBus.name}
-          selectedSeatId={selectedSeatId}
-          price={selectedBus.price}
-          userRole="Student"
-          onConfirm={handleOpenCheckoutOverview}
-          isLoading={false} // Immediate feedback; structural loader moves inside the final payment screen
-        />
+        <div className="animate-in slide-in-from-bottom duration-300 ease-out">
+          <BookingSummary
+            selectedBusName={selectedBus.name}
+            selectedSeatId={selectedSeatId}
+            price={selectedBus.price}
+            userRole="Student"
+            onConfirm={handleOpenCheckoutOverview}
+            isLoading={false}
+          />
+        </div>
       )}
 
-      {/* COMPOSED ACCOUNT VERIFICATION & TRANSACTION MODAL DIALOG OVERLAY */}
+      {/* TRANSACTION MODAL DIALOG OVERLAY */}
       {selectedBus && (
         <PaymentModal
           isOpen={isPaymentModalOpen}
@@ -179,7 +142,6 @@ export const BookARide: React.FC = () => {
         />
       )}
 
-      {/* Shared Minimalist Layout Footer */}
       <Footer />
     </div>
   );

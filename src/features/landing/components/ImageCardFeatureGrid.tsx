@@ -1,11 +1,13 @@
 import React, { memo } from 'react';
 import { Bus, Map, QrCode, ShieldCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+
 
 interface FeatureCard {
   title: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  imagePlaceholderText: string;
+  imageSrc: string;
   badge: string;
 }
 
@@ -14,21 +16,21 @@ const FEATURE_CARDS: FeatureCard[] = [
     title: "Virtual Seating Allocator",
     description: "Browse the physical structural grid map configuration of incoming vehicles. Claim windows, side slots, or rear rows effortlessly prior to loop bounds.",
     icon: Bus,
-    imagePlaceholderText: "[ Live Interactive Grid View UI Screenshot ]",
+    imageSrc: '/assets/pubtrans.png',
     badge: "Matrix Grid API"
   },
   {
     title: "Vector Transit Channels",
     description: "Track precise route locations across all localized landmarks with real-time ETA calculation tracking, minimizing terminal wait metrics.",
     icon: Map,
-    imagePlaceholderText: "[ Live Spatial Tracking Map Component Layout ]",
+    imageSrc: '/assets/map.jpg',
     badge: "Geofenced Tracks"
   },
   {
     title: "Instant Verification Passes",
     description: "Secure automated point vouchers from encrypted dashboard nodes. Display rapid verification tokens instantly at terminal scanning portals.",
     icon: QrCode,
-    imagePlaceholderText: "[ Digital Pass Verification UI Interface ]",
+    imageSrc: "/assets/confirmed.jpg",
     badge: "Secure Accounting Pass"
   }
 ];
@@ -60,9 +62,7 @@ export const ImageCardFeatureGrid: React.FC = () => {
                   <div className="p-2.5 bg-brand-green/10 text-brand-green rounded-xl">
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="text-[9px] font-mono font-bold  px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-neutral-500">
-                    {card.badge}
-                  </span>
+                  <Badge variant="neutral">{card.badge}</Badge>
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-bold text-base text-neutral-900 tracking-tight">
@@ -75,11 +75,17 @@ export const ImageCardFeatureGrid: React.FC = () => {
               </div>
 
               {/* 🖼️ High-Fidelity Mini UI Screenshot Canvas Shell */}
-              <div className="w-full h-48 bg-neutral-50 border border-neutral-200/80 rounded-2xl mt-6 flex items-center justify-center p-4 shadow-inner relative overflow-hidden select-none">
+              <div className="w-full h-48 bg-neutral-50 border border-neutral-200/80 rounded-2xl mt-6 relative overflow-hidden shadow-inner select-none flex items-center justify-center">
+                
+                <img 
+                  src={card.imageSrc} 
+                  alt={`${card.title} functional overview display`}
+                  loading="lazy"
+                  className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]" // 🟢 Changed to object-contain and centered
+                />
+                
+                {/* Micro Linear Contrast Masking Layer */}
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-neutral-900/5 pointer-events-none" />
-                <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-wider text-center p-2 bg-premium-white border border-neutral-200 rounded-lg shadow-2xs z-10 max-w-[80%] truncate">
-                  {card.imagePlaceholderText}
-                </span>
               </div>
 
             </div>

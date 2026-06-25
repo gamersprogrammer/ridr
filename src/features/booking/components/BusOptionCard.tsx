@@ -27,7 +27,7 @@ export const BusOptionCard: React.FC<BusOptionCardProps> = memo(({ bus, isSelect
       disabled={isSoldOut}
       onClick={() => onSelect(bus.id)}
       className={`
-        w-full h-full p-5 bg-premium-white border rounded-2xl flex flex-col justify-between 
+        w-full h-full p-5 bg-card-surface border rounded-2xl flex flex-col justify-between 
         text-left transition-all duration-200 outline-none group select-none gap-4
         
         ${isSoldOut ? 'opacity-50 bg-neutral-50 cursor-not-allowed border-neutral-200' : 'cursor-pointer'}

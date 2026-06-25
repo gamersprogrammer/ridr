@@ -2,7 +2,8 @@ import React, { useState, memo } from 'react';
 import { 
   Bus, CheckCircle2, AlertTriangle, Coins, 
   PlusCircle, User, Phone, RefreshCw, Search,
-  Clock, HelpCircle
+  Clock, HelpCircle,
+  Menu
 } from 'lucide-react';
 
 // Core Framework Layout Inclusions
@@ -12,6 +13,7 @@ import { RouteDistribution } from '@/features/admin/components/RouteDistribution
 import { DriverChatRoom } from '@/features/admin/components/DriverChatRoom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input'; // 🟢 Importing your premium shared input primitive
+import { MobileAdminSidebar } from '@/features/admin/components/MobileAdminSidebar';
 
 // Data Structures Contracts
 interface RegisteredBus {
@@ -140,14 +142,12 @@ const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: str
 });
 PaymentLedger.displayName = 'PaymentLedger';
 
-// ==========================================
-// 🎛️ CORE PANEL WORKSPACE VIEWPORT LAYER
-// ==========================================
 export const CentralDashboard: React.FC = () => {
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [isCreating, setIsCreating] = useState(false);
   const [formData, setFormData] = useState({ name: '', departureTime: '', price: '₦1200' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const [registeredBuses, setRegisteredBuses] = useState<RegisteredBus[]>([
     { id: 'bus-01', name: 'Campus Coach 01 (SEET Route)', departureTime: '13:30', availableSeats: 3, totalSeats: 8, price: '₦1200' },
@@ -200,26 +200,45 @@ export const CentralDashboard: React.FC = () => {
       {/* 1. Dynamic Private Navigation Sidebar Controls */}
       <AdminSidebar currentTab={currentTab} onTabChange={setCurrentTab} />
 
+      <MobileAdminSidebar 
+        currentTab={currentTab} 
+        onTabChange={setCurrentTab} 
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
+
       {/* 2. Primary Layout Framework Arena */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto max-h-screen">
         
         {/* System Dashboard Topbar Header Panel */}
-        <header className="bg-card-surface border-b border-neutral-200 px-8 py-4 flex items-center justify-between shrink-0 sticky top-0 z-30">
+        <header className="bg-card-surface border-b border-neutral-200 px-6 lg:px-8 py-4 flex items-center justify-between shrink-0 sticky top-0 z-30 gap-4">
+          
+          {/* 🟢 FIXED: High-contrast Mobile Hamburger Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-900 rounded-xl bg-neutral-100/80 border border-neutral-200 lg:hidden shrink-0 transition-colors duration-150 outline-none focus:ring-2 focus:ring-brand-green/20"
+            aria-label="Open sidebar menu"
+          >
+            <Menu className="w-5 h-5 stroke-[2.5]" />
+          </button>
+
           <div className="w-80 hidden sm:block">
-            {/* 🟢 CUSTOM INPUT: Used for the global topbar console lookup */}
             <Input 
               placeholder="Search passengers, passes, indices..."
               icon={Search}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="!py-2.5" // Adjust size slightly for header constraints
+              className="!py-2.5" 
             />
           </div>
 
           <div className="flex items-center gap-4 ml-auto text-left select-none">
             <div className="h-8 w-px bg-neutral-200" />
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 bg-brand-green text-premium-white font-bold rounded-xl flex items-center justify-center text-sm shadow-xs">M</div>
+              <div className="w-9 h-9 bg-neutral-100 border border-neutral-200 font-bold rounded-xl flex items-center justify-center text-sm text-neutral-700">
+                <User className="w-4 h-4" />
+              </div>
               <div className="hidden xs:block">
                 <span className="block text-xs font-bold text-neutral-900 leading-none">Martin Septimus</span>
                 <span className="block text-[10px] text-neutral-400 font-semibold mt-1">Console Master / Admin</span>
@@ -229,18 +248,16 @@ export const CentralDashboard: React.FC = () => {
         </header>
 
         {/* 3. Operational Inner Routing Viewport Switchboard */}
-        <div className="p-8 flex-1">
+        <div className="p-6 lg:p-8 flex-1">
           
           {/* TAB A: OVERVIEW SUMMARY BOARD LAYOUT */}
           {currentTab === 'dashboard' && (
             <div className="space-y-8 animate-in fade-in duration-200">
-              {/* Top Title Banner */}
               <div className="text-left">
                 <h1 className="text-2xl font-black text-neutral-900 tracking-tight">System Overview</h1>
                 <p className="text-xs text-neutral-400 font-semibold mt-0.5">Real-time control monitoring node updates</p>
               </div>
 
-              {/* Summary Matrix Widget Grid Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
                 <StatCard title="Completed Runs" value="125" icon={CheckCircle2} trend="+1.35%" isPositive={true} />
                 <StatCard title="Active Fleet Vehicles" value={registeredBuses.length} icon={Bus} trend="+3.68%" isPositive={true} />
@@ -248,7 +265,6 @@ export const CentralDashboard: React.FC = () => {
                 <StatCard title="Gross System Revenue" value="₦48,600" icon={Coins} trend="+5.94%" isPositive={true} />
               </div>
 
-              {/* Data Modals & Processing Form Row Grid split */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <div className="xl:col-span-5 bg-card-surface border border-neutral-200 rounded-2xl p-6 text-left space-y-5 shadow-xs">
                   <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
@@ -257,7 +273,6 @@ export const CentralDashboard: React.FC = () => {
                   </div>
                   
                   <form onSubmit={handleCreateBus} className="space-y-4">
-                    {/* 🟢 CUSTOM INPUT: Applied to the Shuttle Identifier form slot */}
                     <Input 
                       label="Shuttle Reference Identifier"
                       placeholder="e.g., Campus Coach 03 (Express Run)"
@@ -267,7 +282,6 @@ export const CentralDashboard: React.FC = () => {
                     />
 
                     <div className="grid grid-cols-2 gap-4">
-                      {/* 🟢 CUSTOM INPUT: Applied to the Departure Time input slot */}
                       <Input 
                         label="Departure Clock"
                         placeholder="e.g., 14:10"
@@ -276,7 +290,6 @@ export const CentralDashboard: React.FC = () => {
                         onChange={e => setFormData({ ...formData, departureTime: e.target.value })}
                       />
 
-                      {/* 🟢 CUSTOM INPUT: Applied to the Read-only Fare display */}
                       <Input 
                         label="Seat Base Fare"
                         value={formData.price}
@@ -296,7 +309,6 @@ export const CentralDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Payments Table Audit Ledger */}
               <PaymentLedger ledger={manifestLedger} onToggleStatus={togglePaymentStatus} />
             </div>
           )}

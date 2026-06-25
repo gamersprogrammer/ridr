@@ -21,3 +21,4 @@ export const UserStatCard: React.FC<UserStatCardProps> = memo(({ title, value, i
 ));
 
 UserStatCard.displayName = 'UserStatCard';
+

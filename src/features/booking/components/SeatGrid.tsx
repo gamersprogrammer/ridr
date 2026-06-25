@@ -15,7 +15,7 @@ interface SeatGridProps {
 
 export const SeatGrid: React.FC<SeatGridProps> = ({ seats, selectedSeatId, onSeatSelect }) => {
   return (
-    <div className="w-full bg-futo-card rounded-3xl p-6 text-center shadow-sm">
+    <div className="w-full bg-card-surface rounded-3xl p-6 text-center shadow-sm">
       <div className="mb-5">
         <span className="text-[10px] font-bold tracking-widest text-neutral-400 bg-neutral-100 px-3 py-1 rounded-full">
           Front / Windscreen Side

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Menu, X, LayoutDashboard, Car, User2 } from 'lucide-react';
+import { Menu, X, LayoutDashboard, Car, User2, LucideLayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 // Centralized navigation contract array to keep markup clean and DRY
 const NAV_LINKS = [
   { label: 'Dashboard', path: '/userdashboard', icon: LayoutDashboard },
-  { label: 'Book a Ride', path: '/book-a-ride', icon: Car },
+  { label: 'Admin', path: '/centraldashboard', icon: LucideLayoutDashboard },
   { label: 'My Profile', path: '/profile', icon: User2 },
 ];
 

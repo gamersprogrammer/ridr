@@ -9,7 +9,7 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
       <LoginForm 
         onSwitchToSignup={() => navigate('/signup')} 
-        onSuccess={() => navigate('/')} 
+        onSuccess={() => navigate('/userdashboard')} 
       />
     </div>
   );
