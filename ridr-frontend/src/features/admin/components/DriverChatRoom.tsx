@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, MoreVertical, Search, CheckCheck, Loader2, Sparkles, AlertTriangle, AlertCircle, Info} from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 interface Message {
   id: string;
@@ -145,29 +146,28 @@ export const DriverChatRoom: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#f0f2f5] border border-neutral-200 rounded-2xl h-[calc(100vh-10rem)] max-sm:h-[calc(100vh-12rem)] flex flex-col overflow-hidden shadow-xs text-left animate-in fade-in duration-150 w-full">
+    <div className="bg-premium-white border border-neutral-200 rounded-2xl h-[calc(100vh-10rem)] max-sm:h-[calc(100vh-12rem)] flex flex-col overflow-hidden shadow-xs text-left animate-in fade-in duration-150 w-full">
       
       {/* WHATSAPP HEADER CONTAINER */}
-      <div className="bg-[#f0f2f5] px-4 py-3 flex items-center justify-between border-b border-neutral-200 shrink-0 select-none">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 bg-brand-green text-premium-white rounded-full flex items-center justify-center font-bold shadow-xs shrink-0">
+      <div className="bg-card-surface px-4 py-3 flex items-center justify-between  border-neutral-200 shrink-0 select-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-10 h-10 text-black flex items-center justify-center shrink-0">
             <UsersContainerIcon />
           </div>
           <div className="min-w-0">
-            <h3 className="font-bold text-sm text-neutral-800 tracking-tight truncate">Central Driver Comm-Link</h3>
+            <h3 className="font-semibold text-sm text-black tracking-tight truncate">Driver Chat</h3>
             <p className="text-[11px] text-neutral-500 font-medium truncate">Oche, Ibrahim, Chinedu, You</p>
           </div>
         </div>
-        <button 
-          onClick={handleGetAiSummary}
-          disabled={isAiLoading}
-          className="flex items-center gap-1.5 bg-brand-green text-premium-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-brand-green/90 transition disabled:opacity-50"
-        >
-          {isAiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          <span>Get AI Brief</span>
-        </button>
-        <div className="flex items-center gap-3 text-neutral-500 shrink-0">
-          <Search className="w-4 h-4 cursor-pointer hover:text-neutral-800 transition-colors" />
+        <div className="flex items-center gap-2 text-neutral-500 shrink-0">
+          <button
+            onClick={handleGetAiSummary}
+            disabled={isAiLoading}
+            className="py-2 px-4 text-xs font-bold bg-brand-green/90 text-premium-white rounded-xl transition disabled:opacity-50"
+          >
+            {isAiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 animate-pulse duration-100" />}
+          </button>
+          {/* <Search className="w-4 h-4 cursor-pointer hover:text-neutral-800 transition-colors" /> */}
           <MoreVertical className="w-4 h-4 cursor-pointer hover:text-neutral-800 transition-colors" />
         </div>
       </div>
@@ -194,7 +194,7 @@ export const DriverChatRoom: React.FC = () => {
             )}
 
       {/* WHATSAPP CHAT TIMELINE SCROLL BOX */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#efeae2] space-y-2.5 relative flex flex-col">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-premium-white space-y-2.5 relative flex flex-col">
         <div className="absolute inset-0 opacity-[0.04] bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
 
         {isLoading ? (
@@ -240,7 +240,7 @@ export const DriverChatRoom: React.FC = () => {
       {/* INPUT CONTROL PANEL BOX */}
       <form 
         onSubmit={handleSendMessage}
-        className="px-4 py-3 bg-[#f0f2f5] border-t border-neutral-200/80 flex items-center justify-between shrink-0 relative z-20 pointer-events-auto w-full gap-3"
+        className="px-4 py-3 bg-[#f0f2f5]  border-neutral-200/80 flex items-center justify-between shrink-0 relative z-20 pointer-events-auto w-full gap-3"
       >
         <div className="flex-1 bg-premium-white border border-neutral-200/60 rounded-full flex items-center pl-4 pr-1.5 py-1.5 transition-all duration-150 shadow-2xs focus-within:ring-1 focus-within:ring-brand-green/20">
           <input

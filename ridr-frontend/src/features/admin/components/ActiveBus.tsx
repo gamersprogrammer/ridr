@@ -17,9 +17,9 @@ interface ActiveFleetRegistryProps {
 export const ActiveBus: React.FC<ActiveFleetRegistryProps> = memo(({ buses }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
-        Deployed Fleet Registry ({buses.length})
-      </h3>
+      {/* <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
+          Active buses ({buses.length})
+      </h3> */}
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {buses.map((bus) => {

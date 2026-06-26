@@ -1,8 +1,12 @@
 import React from 'react';
 import { 
-  LayoutDashboard, Bus, ShieldCheck, BarChart3, 
-  MessageSquare, Settings, LogOut, Wallet,
+  LayoutDashboard, Bus, MessageSquare, Settings, LogOut, Wallet,
 } from 'lucide-react';
+
+// 🟢 1. Core Firebase Auth Driver Imports
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase'; // Verify this relative path matches your directory setup
+import { useToastStore } from '@/store/useToastStore';
 
 interface SidebarProps {
   currentTab: string;
@@ -10,13 +14,25 @@ interface SidebarProps {
 }
 
 export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }) => {
+  const showToast = useToastStore.getState().showToast;
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'fleet', label: 'Active Buses', icon: Bus },
     { id: 'payments', label: 'Payments', icon: Wallet },
-    // { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 3 },
   ];
+
+  // 🟢 2. Senior Sign-Out Handler
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      showToast("Console session closed safely.", "success");
+    } catch (err: any) {
+      console.error("Failed to cleanly disconnect admin session:", err);
+      showToast("Error terminating session. Please refresh your browser.", "error");
+    }
+  };
 
   return (
     <aside className="w-64 bg-card-surface border-r border-neutral-200 min-h-screen hidden lg:flex flex-col justify-between p-6 shrink-0 select-none">
@@ -27,7 +43,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
           <span className="font-bold text-xl text-neutral-900 block leading-none">rid<span className="text-brand-green text-4xl">R</span></span>
           <div className="text-left">
             <span className="font-normal text-xs text-neutral-900 block leading-none">admin</span>
-            <span className="text-[10px] text-brand-green/80 font-normal  tracking-wider mt-1 block">v1.0 Admin</span>
+            <span className="text-[10px] text-brand-green/80 font-normal tracking-wider mt-1 block">v1.0 Admin</span>
           </div>
         </div>
 
@@ -73,9 +89,12 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
           <Settings className="w-4 h-4 text-neutral-400" />
           <span>Settings</span>
         </button>
+        
+        {/* 🟢 3. Attached click execution event listener directly to button wrapper */}
         <button
           type="button"
-          className="w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl outline-none"
+          onClick={handleSignOut}
+          className="w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl outline-none transition-colors duration-150"
         >
           <LogOut className="w-4 h-4" />
           <span>Exit Console</span>

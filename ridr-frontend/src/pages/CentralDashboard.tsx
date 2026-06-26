@@ -42,9 +42,7 @@ interface ManifestItem {
 const ActiveFleetRegistry: React.FC<{ buses: RegisteredBus[] }> = memo(({ buses }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
-        Deployed Fleet Registry ({buses.length})
-      </h3>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {buses.map((bus) => {
           const isFull = bus.availableSeats === 0;
@@ -82,16 +80,16 @@ ActiveFleetRegistry.displayName = 'ActiveFleetRegistry';
 const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: string) => void }> = memo(({ ledger, onToggleStatus }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
+      {/* <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
         Live Manifest Log & Validation Ledger
-      </h3>
-      <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden shadow-xs">
+      </h3> */}
+      <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-400  tracking-wider select-none">
-                <th className="py-4 px-6 text-left">Passenger Identity Map</th>
-                <th className="py-4 px-6 text-left">Target Vehicle Profile</th>
+              <tr className="bg-neutral-100  border-neutral-200 font-normal text-black/70  tracking-wider select-none">
+                <th className="py-4 px-6 text-left">Passenger Identity</th>
+                <th className="py-4 px-6 text-left">Target Vehicle</th>
                 <th className="py-4 px-6 text-center">Seat Slot</th>
                 <th className="py-4 px-6 text-right">Fare Deduction</th>
                 <th className="py-4 px-6 text-center">Accounting Flag</th>
@@ -104,30 +102,30 @@ const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: str
                   <tr key={row.id} className="hover:bg-premium-white/50 transition-colors duration-150">
                     <td className="py-4 px-6">
                       <div className="flex flex-col min-w-[150px]">
-                        <span className="font-bold text-neutral-900 flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-neutral-400 shrink-0" /> {row.name}
+                        <span className="font-medium text-neutral-600 flex items-center gap-1">
+                          <User className="w-3.5 h-3.5 text-black/70 shrink-0" /> {row.name}
                         </span>
-                        <span className="text-[10px] text-neutral-400 font-mono mt-0.5 flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-neutral-400 shrink-0" /> {row.phone}
+                        <span className="text-[10px] text-neutral-500 font-medium mt-0.5 flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-black/70 shrink-0" /> {row.phone}
                         </span>
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <span className="bg-neutral-100 text-neutral-800 py-1 px-2.5 rounded-md font-bold text-[10px] inline-block max-w-[180px] truncate">
+                      <span className=" text-neutral-600 rounded-md font-medium text-[11.2px] inline-block max-w-[180px] truncate">
                         {row.bus}
                       </span>
                     </td>
-                    <td className="py-4 px-6 text-center font-mono font-black text-brand-green text-sm">{row.seat.toUpperCase()}</td>
-                    <td className="py-4 px-6 text-right font-black text-neutral-900 text-sm">{row.amount}</td>
+                    <td className="py-4 px-6 text-center font-medium font-black text-brand-green text-sm">{row.seat.toUpperCase()}</td>
+                    <td className="py-4 px-6 text-right font-medium text-neutral-600 text-sm">{row.amount}</td>
                     <td className="py-4 px-6 text-center">
                       <button
                         type="button"
                         onClick={() => onToggleStatus(row.id)}
-                        className={`text-[10px] font-black px-3 py-1.5 rounded-lg border transition-all select-none outline-none flex items-center gap-1.5 mx-auto ${
-                          isPaid ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200 animate-pulse'
+                        className={`text-[10px] font-semibold px-3 py-1.5 rounded-lg transition-all select-none outline-none flex items-center gap-1.5 mx-auto ${
+                          isPaid ? ' text-brand-green' : 'text-red-700  animate-pulse'
                         }`}
                       >
-                        {isPaid ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <HelpCircle className="w-3 h-3 text-amber-600" />}
+                        {isPaid ? <CheckCircle2 className="w-3 h-3 text-brand-green" /> : <HelpCircle className="w-3 h-3 text-amber-600" />}
                         <span>{row.status}</span>
                       </button>
                     </td>
@@ -162,10 +160,10 @@ export const CentralDashboard: React.FC = () => {
   ]);
 
   const MOCK_ROUTES = [
-    { name: 'Ihiagwa Gate ➔ SEET Head', percentage: 45, volume: '124' },
+    { name: 'Ihiagwa Gate ➔ SEET Head', percentage: 60, volume: '124' },
     { name: 'Bank Road ➔ SOSC Complex', percentage: 30, volume: '82' },
-    { name: 'FUTO Plaza ➔ Engineering Lab', percentage: 15, volume: '41' },
-    { name: 'Choba Link ➔ Senate Building', percentage: 10, volume: '28' },
+    { name: 'FUTO Plaza ➔ Engineering Lab', percentage: 40, volume: '41' },
+    { name: 'Douglas ➔ Senate Building', percentage: 75, volume: '28' },
   ];
 
   const handleCreateBus = (e: React.FormEvent) => {
@@ -255,8 +253,8 @@ export const CentralDashboard: React.FC = () => {
           {currentTab === 'dashboard' && (
             <div className="space-y-8 animate-in fade-in duration-200">
               <div className="text-left">
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">System Overview</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Real-time control monitoring node updates</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">System Overview</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Real-time control monitoring updates</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -269,13 +267,13 @@ export const CentralDashboard: React.FC = () => {
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <div className="xl:col-span-5 bg-card-surface border border-neutral-200 rounded-2xl p-6 text-left space-y-5 shadow-xs">
                   <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-                    <PlusCircle className="w-5 h-5 text-brand-green" />
-                    <h3 className="font-bold text-sm text-neutral-900 tracking-tight">Deploy New Fleet Shuttles</h3>
+                    <PlusCircle className="w-5 h-5 text-neutral-500" />
+                    <h3 className="font-medium text-sm text-black tracking-tight">Deploy New Fleet Shuttles</h3>
                   </div>
                   
                   <form onSubmit={handleCreateBus} className="space-y-4">
                     <Input 
-                      label="Shuttle Reference Identifier"
+                      label="Shuttle deployment"
                       placeholder="e.g., Campus Coach 03 (Express Run)"
                       icon={Bus}
                       value={formData.name}
@@ -307,7 +305,6 @@ export const CentralDashboard: React.FC = () => {
 
                 <div className="xl:col-span-7 w-full">
                   <RouteDistribution routes={MOCK_ROUTES} />
-                  {/* <SolanaTicketVerifier /> */}
                 </div>
               </div>
 
@@ -318,10 +315,10 @@ export const CentralDashboard: React.FC = () => {
           {/* TAB B: DEDICATED INDEPENDENT FLEET REGISTRY VIEW PANEL */}
           {currentTab === 'fleet' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
-              <div>
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Active Fleet Manager</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Manage live vehicle tracks across campus coordinates</p>
-              </div>
+                <div>
+                  <h1 className="text-2xl font-semibold text-black tracking-tight">Track Manager</h1>
+                  <p className="text-sm text-neutral-500 font-normal mt-0.5">Manage live vehicle tracks across campus coordinates</p>
+                </div>
               <ActiveFleetRegistry buses={registeredBuses} />
             </div>
           )}
@@ -330,10 +327,13 @@ export const CentralDashboard: React.FC = () => {
           {currentTab === 'payments' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <div>
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Passenger Manifests Ledger</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Verify clear accounting flags and contact tracking channels</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">Passenger Logs</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Verify clear accounting flags and contact tracking channels</p>
               </div>
+              <SolanaTicketVerifier />
+
               <PaymentLedger ledger={manifestLedger} onToggleStatus={togglePaymentStatus} />
+
             </div>
           )}
 
@@ -341,8 +341,8 @@ export const CentralDashboard: React.FC = () => {
           {currentTab === 'messages' && (
             <div className="space-y-6 animate-in fade-in duration-150">
               <div className="text-left">
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Driver Communications</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Live interconnected team workspace chat terminal</p>
+                <h1 className="text-2xl font-semibold text-neutral-900 tracking-tight">Messages</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">AI powered messaging platform</p>
               </div>
               <DriverChatRoom />
             </div>

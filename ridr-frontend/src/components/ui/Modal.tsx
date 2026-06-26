@@ -39,7 +39,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
           <button 
             type="button"
             onClick={onClose} 
-            className="p-1 rounded-full text-premium-white/80 hover:text-premium-white hover:bg-premium-white/10 transition-colors focus:outline-none"
+            className="p-1 rounded-full text-neutral-500 hover:bg-premium-white/10 transition-colors focus:outline-none"
             aria-label="Close modal partition"
           >
             <X className="w-5 h-5" />

@@ -21,17 +21,17 @@ export const WalletTopUp: React.FC<WalletTopUpProps> = ({ onApplyVoucher }) => {
   };
 
   return (
-    <div className="bg-card-surface border border-neutral-200 rounded-2xl p-5 text-left space-y-4 shadow-xs">
+    <div className="bg-card-surface border border-neutral-200 rounded-2xl p-5 text-left space-y-4 ">
       <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-        <Wallet className="w-4 h-4 text-brand-green" />
-        <h3 className="font-bold text-sm text-neutral-900 tracking-tight">Express Wallet Top-Up</h3>
+        <Wallet className="w-4 h-4 text-neutral-500" />
+        <h3 className="font-medium text-sm text-black tracking-tight">Express Wallet Top-Up</h3>
       </div>
       <form onSubmit={handleSubmit} className="space-y-3">
-        <p className="text-xs text-neutral-500 leading-relaxed font-medium">
+        <p className="text-sm text-neutral-500 leading-relaxed font-normal  ">
           Recharge your digital campus pass instantly using an allocated voucher verification code.
         </p>
         <Input 
-          label="Recharge Voucher PIN" 
+          // label="Recharge Voucher PIN" 
           placeholder="Enter 16-digit voucher pin..." 
           value={pin}
           onChange={(e) => setPin(e.target.value)}

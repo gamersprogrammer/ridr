@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, GraduationCap, UserCheck, Briefcase, Globe, ShieldAlert } from 'lucide-react';
+import { Mail, Lock, User, GraduationCap, UserCheck, Briefcase, Globe, ShieldAlert, Car } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 
-type UserRole = 'student' | 'lecturer' | 'staff';
+// 🟢 1. Core Firebase Auth Driver Imports
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { auth } from '../../../lib/firebase'; // Adjust relative path depth to match your library root
+
+type UserRole = 'student' | 'lecturer' | 'staff' | 'driver';
 type EmailType = 'school' | 'personal';
 
 interface SignupFormProps {
   onSwitchToLogin: () => void;
-  onSuccess: () => void;
+  onSuccess: (idToken: string, fullName: string) => void;
 }
 
 export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSuccess }) => {
@@ -20,14 +24,14 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
   const [emailError, setEmailError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Clear errors fluidly when the user changes settings or types
   const handleEmailTypeChange = (type: EmailType) => {
     setEmailType(type);
     setEmail('');
     setEmailError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // 🟢 2. Live Core Firebase Account Generation Action Pipeline
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setEmailError('');
     
@@ -39,20 +43,49 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
 
     setLoading(true);
     
-    setTimeout(() => {
+    try {
+      // Step A: Dispatch account creation token generation to Firebase Auth systems
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
+      // Step B: Write the input Full Name to the native identity payload metadata lane
+      // This guarantees your backend can unpack their name via token keys seamlessly
+      await updateProfile(userCredential.user, {
+        displayName: fullName.trim()
+      });
+
+      // Clear layout and forward state management straight up to page level control routers
+      const idToken = await userCredential.user.getIdToken();
+
+      onSuccess(idToken, fullName.trim());
+
+    } catch (error: any) {
+      console.error("Firebase registration validation failure:", error);
+      
+      // Armored client-side error status mapping matrix
+      if (error.code === 'auth/email-already-in-use') {
+        setEmailError('This email address is already registered to a network account.');
+      } else if (error.code === 'auth/weak-password') {
+        setEmailError('Security policy requires passwords to be at least 6 characters.');
+      } else if (error.code === 'auth/invalid-email') {
+        setEmailError('The email structure format provided is invalid.');
+      } else {
+        setEmailError(error.message || 'Onboarding entry exception occurred.');
+      }
+    } finally {
       setLoading(false);
-      onSuccess();
-    }, 1500);
+    }
   };
 
   return (
-    <div className="w-full max-w-md bg-white border border-neutral-100 rounded-3xl p-8 shadow-xl text-center">
+    <div className="w-full max-w-md bg-white border border-neutral-100 rounded-3xl p-8 shadow-xl text-center animate-in fade-in duration-200">
       {/* Brand Icon */}
-      <div className="w-12 h-12 bg-[#146321] rounded-2xl mx-auto flex items-center justify-center text-white font-black text-xl shadow-md shadow-[#146321]/20">
-        F
+      <div className="flex items-center text-center gap-3 px-2">
+        <span className="font-bold text-xl text-neutral-900 block leading-none">
+          rid<span className="text-brand-green text-4xl">R</span>
+        </span>
       </div>
-      <h2 className="text-2xl font-bold text-neutral-800 mt-4">Create Campus Account</h2>
-      <p className="text-sm text-neutral-400 mt-1 mb-6">Join the smart transit network</p>
+      <h2 className="text-2xl font-semibold text-black mt-4">Create Campus Account</h2>
+      <p className="text-sm text-neutral-400 font-normal mt-1 mb-6">Join the smart transit network</p>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-left">
         {/* Full Name Input */}
@@ -68,14 +101,15 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
 
         {/* Profile Role Selector */}
         <div>
-          <label className="block text-xs font-bold  tracking-wider text-neutral-400 mb-2">
-            Campus Profile Designation
+          <label className="block text-xs font-normal tracking-wider text-neutral-500 mb-2">
+            Campus Profile 
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: 'student', label: 'Student', icon: GraduationCap },
               { id: 'lecturer', label: 'Lecturer', icon: UserCheck },
               { id: 'staff', label: 'Staff', icon: Briefcase },
+              { id: 'driver', label: 'Driver', icon: Car },
             ].map((item) => {
               const Icon = item.icon;
               const isSelected = role === item.id;
@@ -84,9 +118,9 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
                   key={item.id}
                   type="button"
                   onClick={() => setRole(item.id as UserRole)}
-                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-2 transition text-center duration-150 ${
+                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition text-center duration-150 outline-none ${
                     isSelected
-                      ? 'border-[#146321] bg-[#146321]/5 text-[#146321] font-bold'
+                      ? 'border-[#146321] bg-[#146321]/5 text-[#146321] font-base'
                       : 'border-neutral-200 text-neutral-500 bg-white hover:border-neutral-300'
                   }`}
                 >
@@ -98,12 +132,12 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
           </div>
         </div>
 
-        {/* 🟢 NEW: Onboarding Email Option Toggle Segment */}
+        {/* Authentication Method Selection */}
         <div>
-          <label className="block text-xs font-bold  tracking-wider text-neutral-400 mb-2">
+          <label className="block text-xs font-normal tracking-wider text-neutral-500 mb-2">
             Authentication Method
           </label>
-          <div className="flex bg-neutral-100 p-1 rounded-xl">
+          <div className="flex bg-neutral-100 p-1 rounded-xl select-none">
             <button
               type="button"
               onClick={() => handleEmailTypeChange('school')}
@@ -158,14 +192,21 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
         />
 
         {/* Submit Action Block */}
-        <Button type="submit" isLoading={loading} className="mt-2">
+        {emailError && (
+          <div className="bg-red-50 border border-red-100 p-3 rounded-xl text-xs text-red-700 font-medium flex items-center gap-2 animate-in fade-in duration-150 select-none">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-red-600" />
+            <span>{emailError}</span>
+          </div>
+        )}
+
+        <Button type="submit" isLoading={loading} className="mt-2 !bg-[#146321] !text-white w-full">
           Register Profile
         </Button>
       </form>
 
-      <p className="text-sm text-neutral-500 mt-6">
+      <p className="text-sm text-neutral-500 font-normal mt-6 select-none">
         Already registered?{' '}
-        <button onClick={onSwitchToLogin} className="text-[#146321] font-bold hover:underline">
+        <button onClick={onSwitchToLogin} className="text-brand-green/90 font-bold hover:underline outline-none">
           Log in
         </button>
       </p>

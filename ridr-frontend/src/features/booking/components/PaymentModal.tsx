@@ -34,13 +34,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Passenger Manifest Layout */}
         <div className="space-y-2">
           <h4 className="text-xs font-bold tracking-wider text-neutral-400">Passenger Coordinates</h4>
-          <div className="bg-card-surface border border-neutral-200 rounded-2xl p-4 space-y-3 shadow-xs">
+          <div className="bg-card-surface border border-neutral-200 rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-3 text-sm font-medium text-neutral-800">
-              <User className="w-4 h-4 text-brand-green" />
+              <User className="w-5 h-5 text-neutral-400" />
               <span>{userDetails.name}</span>
             </div>
             <div className="flex items-center gap-3 text-sm font-medium text-neutral-800">
-              <Phone className="w-4 h-4 text-brand-green" />
+              <Phone className="w-5 h-5 text-neutral-400" />
               <span>{userDetails.phone}</span>
             </div>
           </div>
@@ -49,9 +49,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Allocation Summary Details */}
         <div className="space-y-2">
           <h4 className="text-xs font-bold tracking-wider text-neutral-400">Reservation Parameters</h4>
-          <div className="bg-card-surface border border-neutral-200 rounded-2xl p-4 space-y-3 shadow-xs">
+          <div className="bg-card-surface border border-neutral-200 rounded-2xl p-4 space-y-3">
             <div className="flex items-start gap-3 text-sm font-medium text-neutral-800">
-              <Bus className="w-4 h-4 text-neutral-400 mt-0.5 shrink-0" />
+              <Bus className="w-5 h-5 text-neutral-400 mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-neutral-900">{bookingDetails.busName}</p>
                 <p className="text-xs text-neutral-400 font-medium mt-0.5">Assigned Vector Profile</p>
@@ -84,17 +84,19 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           
           {/* 🟢 Action Controls using <Button /> wrappers instead of default HTML tags */}
           <div className="flex items-center gap-3">
-            <Button
+            {/* <Button
               type="button"
+              variant="secondary"
               disabled={isLoading}
               onClick={onClose}
               className="!bg-transparent !text-neutral-500 hover:!text-neutral-800 !py-2.5 !px-4 text-xs font-bold transition-colors focus:outline-none"
             >
               Cancel
-            </Button>
+            </Button> */}
             
             <Button
               type="button"
+              variant="primary"
               disabled={isLoading || !bookingDetails.seatId}
               isLoading={isLoading} // 🟢 Handles native custom spinner state internally
               onClick={onPaymentComplete}

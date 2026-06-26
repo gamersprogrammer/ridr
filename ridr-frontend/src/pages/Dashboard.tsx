@@ -1,60 +1,116 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Car, Wallet, Clock, CheckCircle2, Search, User, Menu 
+  Car, Wallet, Clock, CheckCircle2, Search, User, Menu, Loader2, AlertCircle 
 } from 'lucide-react';
 
-// Isolated Structural Module Dependencies
+// Core Subcomponents Matrix
 import { UserSidebar } from '@/features/dashboard/components/UserSidebar';
 import { MobileUserSidebar } from '@/features/dashboard/components/MobileUserSidebar';
 import { UserStatCard } from '@/features/dashboard/components/UserStatCard';
 import { ActiveTicketToken } from '@/features/dashboard/components/ActiveTicketToken';
 import { WalletTopUp } from '@/features/dashboard/components/WalletTopup';
-import { TripHistoryLedger, HistoricTrip } from '@/features/dashboard/components/TripHistoryLedger';
-
-// 🟢 Import your existing ride booking view components
-import { BookARide } from '@/pages/BookARide'; // Or point to wherever your core booking layout resides
-
+import { TripHistoryLedger } from '@/features/dashboard/components/TripHistoryLedger';
+import { BookARide } from '@/pages/BookARide';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Footer } from '@/components/common/Footer';
+
+// 🟢 Zustand Store & Firebase Drivers
+import { useTransitStore } from '../store/useTransitStore'; 
+import { auth } from '../lib/firebase';
 
 export const UserDashboard: React.FC = () => {
   const navigate = useNavigate();
+  
+  // Local UI Tab and View Layout States
   const [currentTab, setCurrentTab] = useState('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const [userWallet, setUserWallet] = useState('₦2,400');
-  const [activeTicket] = useState({
-    ticketId: 'FUTO-0943-BS3',
-    busName: 'Campus Coach 02',
-    route: 'Ihiagwa Gate Terminal ➔ SEET Head Complex',
-    seat: 'BS3',
-    time: '13:40',
-    driverPhone: '+234 803 111 2222'
-  });
+  // 🟢 1. Correctly destructure all active store values and action dispatches
+  const {
+    profile,
+    userWallet,
+    completedRuns,
+    activeTicket,
+    tripHistory,
+    authReady,
+    isAuthenticated,
+    error,
+    initAuthListener,
+    applyVoucherCode
+  } = useTransitStore();
 
-  const [tripHistory] = useState<HistoricTrip[]>([
-    { id: 't-901', date: '2026-06-22', route: 'Ihiagwa Gate ➔ SEET Head', busName: 'Campus Coach 02', seat: 'BS4', fare: '₦1200', status: 'Completed' },
-    { id: 't-902', date: '2026-06-19', route: 'Bank Road ➔ SOSC Complex', busName: 'Campus Coach 01', seat: 'BS1', fare: '₦1200', status: 'Completed' },
-    { id: 't-903', date: '2026-06-15', route: 'FUTO Plaza ➔ Engineering Lab', busName: 'Staff Shuttle', seat: 'BS6', fare: '₦1300', status: 'Canceled' },
-  ]);
+  // 🟢 2. Initialize the global auth lifecycle listener exactly once on mount
+  useEffect(() => {
+    initAuthListener();
+  }, [initAuthListener]);
 
-  const handleApplyVoucherCode = (pin: string) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        setUserWallet('₦4,400'); 
-        alert('Voucher verification cleared! ₦2,000 applied safely to wallet pass balance.');
-        resolve();
-      }, 1000);
-    });
+  // 🟢 3. Secure Core Routing Guard: Route to login only when auth calculation finishes
+  useEffect(() => {
+    if (authReady && !isAuthenticated) {
+      navigate('/login');
+    }
+  }, [authReady, isAuthenticated, navigate]);
+
+  // 🟢 4. Restored and optimized voucher top-up transaction router
+  const handleVoucherValidation = async (pin: string) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+    const idToken = await currentUser.getIdToken();
+    await applyVoucherCode(idToken, pin);
   };
+
+  // Check for specialized profile sync failures
+  if (error === "PROFILE_INCOMPLETE") {
+    navigate('/signup');
+    return null;
+  }
+
+  // 🛡️ Guard A: Safe loading screen while Firebase initializes security storage
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
+        <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
+          Verifying Campus Access Tokens...
+        </span>
+      </div>
+    );
+  }
+
+  // 🛡️ Guard B: Hold layout until data profiles stream down from Firestore
+  if (isAuthenticated && !profile) {
+    return (
+      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
+        <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
+          Streaming Store Context...
+        </span>
+      </div>
+    );
+  }
+
+  // 🛡️ Guard C: Clean network connection drop fallback
+  if (error) {
+    return (
+      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center p-4">
+        <div className="max-w-sm text-center space-y-4">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+          <h3 className="text-lg font-bold text-neutral-800">Pipeline Misalignment</h3>
+          <p className="text-xs text-neutral-500">{error}</p>
+          <Button onClick={() => window.location.reload()} className="!bg-neutral-900 !text-white text-xs py-2 px-4 rounded-xl">
+            Recalibrate Connection
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex">
       
-      {/* 1. Nav Sidebar Components Matrix */}
+      {/* Structural Sidebar Navigation Elements */}
       <UserSidebar currentTab={currentTab} onTabChange={setCurrentTab} />
 
       <MobileUserSidebar 
@@ -64,17 +120,16 @@ export const UserDashboard: React.FC = () => {
         onClose={() => setIsMobileSidebarOpen(false)}
       />
 
-      {/* 2. Primary Workspaces Framework Arena */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto max-h-screen">
         
-        {/* Responsive System Top Header Grid Bar */}
+        {/* Persistent Top Header Command Bar */}
         <header className="bg-card-surface border-b border-neutral-200 px-6 lg:px-8 py-4 flex items-center justify-between shrink-0 sticky top-0 z-30 gap-4">
           
           <button
             type="button"
             onClick={() => setIsMobileSidebarOpen(true)}
-            className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-900 rounded-xl bg-neutral-100/80 border border-neutral-200 lg:hidden shrink-0 transition-colors duration-150 outline-none focus:ring-2 focus:ring-brand-green/20"
-            aria-label="Open mobile navigation menu drawer"
+            className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-900 rounded-xl bg-neutral-100/80 border border-neutral-200 lg:hidden shrink-0 transition-colors duration-150 outline-none"
+            aria-label="Open mobile navigation drawer"
           >
             <Menu className="w-5 h-5 stroke-[2.5]" />
           </button>
@@ -90,13 +145,12 @@ export const UserDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4 ml-auto text-left select-none">
-            {/* 🟢 CHANGED: Intercepts action button to flip active state rather than changing route path */}
             <Button 
               onClick={() => setCurrentTab('booking')}
               className={`!rounded-xl !py-2.5 !px-4 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all duration-150 ${
                 currentTab === 'booking'
                   ? '!bg-neutral-100 !text-neutral-800 border border-neutral-200 shadow-none'
-                  : '!bg-brand-green !text-premium-white'
+                  : '!bg-[#146321] !text-premium-white'
               }`}
             >
               <Car className="w-3.5 h-3.5" />
@@ -105,82 +159,119 @@ export const UserDashboard: React.FC = () => {
             
             <div className="h-8 w-px bg-neutral-200" />
             
+            {/* Context Identity Badge */}
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 bg-neutral-100 border border-neutral-200 font-bold rounded-xl flex items-center justify-center text-neutral-700">
-                <User className="w-4 h-4" />
+              <div className="w-9 h-9 bg-neutral-100 border border-neutral-200 font-bold rounded-xl flex items-center justify-center text-neutral-700 uppercase">
+                {profile?.fullName ? profile.fullName.charAt(0) : <User className="w-4 h-4" />}
               </div>
               <div className="hidden xs:block">
-                <span className="block text-xs font-bold text-neutral-900 leading-none">Valentine Ezeonyeasi</span>
-                <span className="block text-[10px] text-neutral-400 font-semibold mt-1">Student Account • Verified</span>
+                <span className="block text-xs font-bold text-neutral-900 leading-none">{profile?.fullName}</span>
+                <span className="block text-[10px] text-neutral-400 font-semibold mt-1 capitalize">
+                  {profile?.role} Account • Verified
+                </span>
               </div>
             </div>
           </div>
         </header>
 
-        {/* 3. Operational Active Tab Display Viewport */}
+        {/* Workspace Views Routing Switch */}
         <div className="p-6 lg:p-8 flex-1">
           
-          {/* OVERVIEW CONTENT VIEW */}
+          {/* TAB: OVERVIEW HUB VIEW */}
           {currentTab === 'overview' && (
             <div className="space-y-8 animate-in fade-in duration-200">
               <div className="text-left">
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Passenger Dashboard</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Manage virtual ticket indices and tracking profiles</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">Passenger Dashboard</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Manage virtual ticket and tracking profiles</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 <UserStatCard title="Account Balance" value={userWallet} icon={Wallet} context="Available Transit Funds Pass" />
-                <UserStatCard title="Completed Runs" value="14 Total" icon={CheckCircle2} context="Historical campus route operations" />
-                <UserStatCard title="Active Reservations" value={activeTicket ? '1 Active' : '0 Active'} icon={Clock} context="Scheduled platform allocations" />
+                <UserStatCard title="Completed Runs" value={completedRuns} icon={CheckCircle2} context="Historical campus route operations" />
+                <UserStatCard title="Active Reservations" value={activeTicket ? '1' : '0'} icon={Clock} context="Scheduled platform allocations" />
               </div>
-
+             
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <div className="xl:col-span-8 w-full">
-                  <ActiveTicketToken ticket={activeTicket} />
+                  {activeTicket ? (
+                    <ActiveTicketToken ticket={activeTicket} />
+                  ) : (
+                    <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none">
+                      <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
+                        <Clock className="w-4 h-4 stroke-[2.5]" />
+                      </div>
+                      <span className="block text-xs font-bold text-black">No Active Shuttle Ticket</span>
+                      <p className="text-[11px] text-neutral-500 max-w-xs mt-1 leading-relaxed">
+                        You don't have any active reservations right now. Jump over to the booking tab to secure a seat.
+                      </p>
+                    </div>
+                  )}
                 </div>
+                
                 <div className="xl:col-span-4 w-full">
-                  <WalletTopUp onApplyVoucher={handleApplyVoucherCode} />
-                </div>
+                  <WalletTopUp onApplyVoucher={handleVoucherValidation} />
+                </div>  
               </div>
 
-              <TripHistoryLedger trips={tripHistory} />
+              {tripHistory.length > 0 ? (
+                <TripHistoryLedger trips={tripHistory} />
+              ) : (
+                <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center flex flex-col items-center justify-center animate-in fade-in duration-200 select-none mt-8">
+                  <div className="w-12 h-12 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-2xl flex items-center justify-center mb-3">
+                    <Car className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-medium text-black">Your Journey Log is Empty</h4>
+                  <p className="text-[11px] text-neutral-500 max-w-sm mt-1 leading-relaxed">
+                    Once you confirm, complete, or cancel shuttle rides across the campus grid, your full transaction ledger logs will assemble here.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
-          {/* 🟢 NEW INTERNAL VIEW: RIDES SCHEDULING INTERFACE PANELS */}
           {currentTab === 'booking' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <div>
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Book a Campus Ride</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Secure live seat maps and route verification vectors instantly</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">Book a Campus Ride</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Secure live seat and route verification vectors instantly</p>
               </div>
-              {/* Core interactive mapping canvas container goes here */}
               <BookARide /> 
             </div>
           )}
 
-          {/* HISTORIC TRIPS MATRIX VIEW */}
           {currentTab === 'trips' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <div>
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">My Historical Journeys</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Audit complete route matrices logs and validation stamps</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">My Journeys</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Audit complete route matrices logs.</p>
               </div>
-              <TripHistoryLedger trips={tripHistory} />
+                            {tripHistory.length > 0 ? (
+                <TripHistoryLedger trips={tripHistory} />
+              ) : (
+                <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center flex flex-col items-center justify-center animate-in fade-in duration-200 select-none mt-8">
+                  <div className="w-12 h-12 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-2xl flex items-center justify-center mb-3">
+                    <Car className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-medium text-black">Your Journey Log is Empty</h4>
+                  <p className="text-[11px] text-neutral-500 max-w-sm mt-1 leading-relaxed">
+                    Once you confirm, complete, or cancel shuttle rides across the campus grid, your full transaction ledger logs will assemble here.
+                  </p>
+                </div>
+              )}
             </div>
           )}
+           
 
-          {/* FINANCIAL MANAGEMENT WORKSPACE CARD */}
           {currentTab === 'wallet' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <div>
-                <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Wallet Accounts Core</h1>
-                <p className="text-xs text-neutral-400 font-semibold mt-0.5">Manage electronic transit points and top-up credentials</p>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">My Wallet</h1>
+                <p className="text-sm text-neutral-500 font-normal mt-0.5">Manage electronic transit points</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                 <div className="md:col-span-6 w-full max-w-md bg-card-surface border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-xs">
-                  <span className="text-xs font-bold text-neutral-400 tracking-wider block">Current Wallet Liquidity</span>
-                  <span className="block text-3xl font-black text-neutral-900 leading-none">{userWallet}</span>
+                  <span className="text-xs font-normal text-neutral-500 tracking-wider block">Current Wallet Liquidity</span>
+                  <span className="block text-3xl font-semibold text-black leading-none">{userWallet}</span>
                   <div className="h-px bg-neutral-100 my-2" />
                   <Input label="Enter Load Amount (₦)" placeholder="e.g. 2000" type="number" className="!py-2.5" />
                   <Button variant="primary" className="!w-full !bg-brand-green !text-premium-white !rounded-xl text-xs font-bold py-3">
@@ -188,7 +279,7 @@ export const UserDashboard: React.FC = () => {
                   </Button>
                 </div>
                 <div className="md:col-span-6 w-full">
-                  <WalletTopUp onApplyVoucher={handleApplyVoucherCode} />
+                  <WalletTopUp onApplyVoucher={handleVoucherValidation} />
                 </div>
               </div>
             </div>

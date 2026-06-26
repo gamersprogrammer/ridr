@@ -49,9 +49,9 @@ export const BusOptionCard: React.FC<BusOptionCardProps> = memo(({ bus, isSelect
               <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
             </svg>
           </div>
-          <h4 className="font-bold text-neutral-900 text-sm tracking-tight truncate">{bus.name}</h4>
+          <h4 className="font-medium text-neutral-900 text-sm tracking-tight truncate">{bus.name}</h4>
         </div>
-        <span className="text-xs font-mono font-semibold text-neutral-400 shrink-0">{bus.id.toUpperCase()}</span>
+        <span className="text-xs font-mono font-base text-neutral-500 shrink-0">{bus.id.toUpperCase()}</span>
       </div>
 
       {/* Map Route Placeholder */}
@@ -61,13 +61,13 @@ export const BusOptionCard: React.FC<BusOptionCardProps> = memo(({ bus, isSelect
 
       {/* Bottom Metadata Panel */}
       <div className="w-full pt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium border-t border-neutral-100">
-        <span className="flex items-center gap-1 font-bold text-brand-green shrink-0">
+        <span className="flex items-center gap-1 font-base text-brand-green shrink-0">
           <Clock className="w-3.5 h-3.5 stroke-[2.5]" /> {isSoldOut ? 'Departed' : `${bus.eta} ETA`}
         </span>
         <span className="text-neutral-500">Leaves {bus.departureTime}</span>
         
-        <span className={`inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full font-bold border ml-auto shrink-0 ${
-          isUrgent && !isSoldOut ? 'bg-amber-50 text-amber-800 border-amber-200 animate-pulse' : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        <span className={`inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full font-bold ml-auto shrink-0 ${
+          isUrgent && !isSoldOut ? ' text-red-700  animate-pulse' : ' text-brand-green'
         }`}>
           <Users className="w-3 h-3" /> {isSoldOut ? 'Full' : `${bus.availableSeats}/${bus.totalSeats} open`}
         </span>

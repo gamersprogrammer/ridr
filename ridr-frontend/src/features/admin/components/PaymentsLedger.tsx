@@ -19,9 +19,9 @@ interface PaymentLedgerProps {
 export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onToggleStatus }) => {
   return (
     <div className="space-y-3 text-left">
-      <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
+      {/* <h3 className="text-xs font-bold  tracking-wider text-neutral-400">
         Live Manifest Log & Validation Ledger
-      </h3>
+      </h3> */}
       
       <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -46,7 +46,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onTog
                     <td className="py-4 px-6">
                       <div className="flex flex-col min-w-[150px]">
                         <span className="font-bold text-neutral-900 flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                          <User className="w-4 h-4 text-neutral-500 shrink-0" />
                           {row.name}
                         </span>
                         <span className="text-[10px] text-neutral-400 font-mono mt-0.5 flex items-center gap-1">
@@ -65,7 +65,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onTog
                     
                     {/* Allocated Grid Coordinate Slot */}
                     <td className="py-4 px-6 text-center font-mono font-black text-brand-green text-sm">
-                      {row.seat.to()}
+                      {row.seat.toUpperCase()}
                     </td>
                     
                     {/* Transaction Amount Value */}
@@ -80,7 +80,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ ledger, onTog
                         onClick={() => onToggleStatus(row.id)}
                         className={`text-[10px] font-black px-3 py-1.5 rounded-lg border transition-all select-none outline-none flex items-center gap-1.5 mx-auto focus:ring-2 focus:ring-offset-2 ${
                           isPaid 
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 focus:ring-emerald-500' 
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 focus:ring-brand-green' 
                             : 'bg-amber-50 text-amber-800 border-amber-200 animate-pulse focus:ring-amber-500'
                         }`}
                         aria-label={`Toggle verification flag status for transaction reference ${row.id}`}
