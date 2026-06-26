@@ -18,35 +18,55 @@ import { useTransitStore } from './store/useTransitStore';
 
 // 🟢 Protects internal dashboard workspaces based on backend layout directives
 const ProtectedRoute = ({ children, isDriverPage = false }: { children: React.ReactElement; isDriverPage?: boolean }) => {
-  const { isAuthenticated, isProfileIncomplete, targetDashboard, isLoading, profile } = useTransitStore();
+  const { isAuthenticated, isProfileIncomplete, targetDashboard, isLoading, error, profile } = useTransitStore();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
   if (isProfileIncomplete) {
-    return children; // Global modal handles the lockout overlay configuration
+    return children; 
   }
 
-  // 🛡️ CRITICAL: Wait for the backend sync to complete before allowing any routing evaluations
-  if (isLoading || !profile) {
+  // Handle active background processing states
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center gap-3 select-none">
         <Loader2 className="w-8 h-8 text-[#146321] animate-spin stroke-[2.5]" />
         <span className="text-xs text-neutral-400 font-bold tracking-wider uppercase">
-          loading dashboard...
+          Synchronizing Workspace...
         </span>
       </div>
     );
   }
 
-  // 🏎️ Server-Driven Redirection Enforcement
-  // If a user tries to access a driver page but their server target is passenger, kick them out
+  // 🛡️ Error Fallback State Guard: Breaks the infinite loading spinner trap if network fails
+  if (error && !profile) {
+    return (
+      <div className="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center p-4 text-center">
+        <div className="bg-red-50 border border-red-100 p-6 rounded-2xl max-w-md shadow-xs">
+          <p className="text-sm font-bold text-red-800">Workspace Sync Blocked</p>
+          <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+          <button 
+            onClick={() => { import('firebase/auth').then(m => m.signOut(auth)); window.location.reload(); }}
+            className="mt-4 inline-block bg-white border border-red-200 text-xs text-neutral-700 font-bold px-4 py-2 rounded-xl shadow-xs hover:bg-neutral-50"
+          >
+            Sign Out & Retry Connection
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // If loading finished and there is no profile or error, fall back cleanly to login
+  if (!profile) {
+    return <Navigate to="/login" replace />;
+  }
+
   if (isDriverPage && targetDashboard !== '/centraldashboard') {
     return <Navigate to={targetDashboard} replace />;
   }
 
-  // If a driver lands on a generic passenger path, intercept and push them to their console home
   if (!isDriverPage && targetDashboard === '/centraldashboard') {
     return <Navigate to="/centraldashboard" replace />;
   }
@@ -54,17 +74,16 @@ const ProtectedRoute = ({ children, isDriverPage = false }: { children: React.Re
   return children;
 };
 
-// 🟢 Prevents authenticated users from seeing authentication screens prematurely
+// 🟢 FIXED: PublicRoute updated with the same explicit error state boundaries
 const PublicRoute = ({ children }: { children: React.ReactElement }) => {
-  const { isAuthenticated, isProfileIncomplete, targetDashboard, isLoading, profile } = useTransitStore();
+  const { isAuthenticated, isProfileIncomplete, targetDashboard, isLoading, error, profile } = useTransitStore();
 
   if (isAuthenticated) {
     if (isProfileIncomplete) {
       return <Navigate to="/userdashboard" replace />;
     }
     
-    // Halt layout compilation until the store receives clear navigation instructions from the backend
-    if (isLoading || !profile) {
+    if (isLoading) {
       return (
         <div className="min-h-screen bg-[#fafafa] flex items-center justify-center">
           <Loader2 className="w-6 h-6 animate-spin text-[#146321]" />
@@ -72,13 +91,16 @@ const PublicRoute = ({ children }: { children: React.ReactElement }) => {
       );
     }
 
-    // 🚀 Directly route to the precise route specified by your FastAPI server
+    // Bypass redirect rules if an initialization error occurred
+    if (error && !profile) {
+      return children;
+    }
+
     return <Navigate to={targetDashboard} replace />;
   }
 
   return children;
 };
-
 const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
   {
