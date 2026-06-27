@@ -84,11 +84,11 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
         
         {/* Header Indicator Context */}
         <div className="mb-6 select-none">
-          <span className="text-[10px] font-bold text-[#146321] bg-[#146321]/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
+          <span className="text-[10px] font-medium text-black bg-neutral-200 px-2.5 py-1 rounded-sm uppercase tracking-wider">
             Account Initialization
           </span>
-          <h3 className="text-xl font-bold text-neutral-800 mt-2.5">Complete Your Profile</h3>
-          <p className="text-xs text-neutral-400 mt-1">
+          <h3 className="text-xl font-semibold text-neutral-800 mt-2.5">Complete Your Profile</h3>
+          <p className="text-xs text-neutral-500 font-base mt-1">
             Configure your institutional details below to map your transit dashboard workspace.
           </p>
         </div>
@@ -97,8 +97,8 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
           
           {/* 1. Dynamic Role Selection Grid */}
           <div>
-            <label className="block text-xs font-bold tracking-wider text-neutral-400 mb-2 uppercase">
-              Network Designation
+            <label className="block text-xs font-normal tracking-wider text-neutral-500 mb-2">
+              Role Selection
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
@@ -118,9 +118,9 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
                       setCampusId(''); // Clear value to reset placeholder context fluidly
                       setError('');
                     }}
-                    className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-2 transition duration-150 ${
+                    className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-1 transition duration-150 ${
                       isSelected
-                        ? 'border-[#146321] bg-[#146321]/5 text-[#146321] font-bold'
+                        ? 'border-[#146321] bg-[#146321]/5 text-[#146321] font-normal'
                         : 'border-neutral-100 text-neutral-400 bg-neutral-50 hover:border-neutral-200'
                     }`}
                   >

@@ -10,42 +10,58 @@ interface UserProfile {
 }
 
 interface TransitState {
+  // Shared States
   profile: UserProfile | null;
+  isLoading: boolean;
+  error: string | null;
+  authReady: boolean; 
+  isAuthenticated: boolean;
+  isProfileIncomplete: boolean; 
+  targetDashboard: string;
+
+  // 🎫 Passenger Specific States
   userWallet: string;
   completedRuns: string;
   activeTicket: any | null;
   tripHistory: any[];
-  isLoading: boolean;
-  error: string | null;
-  
-  // 🟢 Core Security Status & Backend Navigation Flags
-  authReady: boolean; 
-  isAuthenticated: boolean;
-  isProfileIncomplete: boolean; 
-  targetDashboard: string; // 🟢 Added to interface for complete TypeScript compilation
 
-  // Dispatches
+  // 🏎️ Driver / Admin Specific States
+  activeBuses: any[];
+  manifestLedger: any[];
+
+  // Global Dispatches
   initAuthListener: () => void;
   fetchDashboardContext: (idToken: string) => Promise<void>;
-  executeRideBooking: (idToken: string, bookingPayload: any) => Promise<boolean>;
   checkSessionTimeout: () => void;
+
+  // 🟢 Passenger Actions
+  executeRideBooking: (idToken: string, bookingPayload: any) => Promise<boolean>;
+
+  // 🟢 Driver Actions Added to Store Context
+  deployNewBus: (idToken: string, busPayload: any) => Promise<boolean>;
+  togglePaymentStatus: (idToken: string, bookingId: string) => Promise<boolean>;
 }
 
 export const useTransitStore = create<TransitState>((set, get) => ({
   profile: null,
+  isLoading: false,
+  error: null,
+  authReady: false,
+  isAuthenticated: false,
+  isProfileIncomplete: false, 
+  targetDashboard: '/userdashboard',
+
+  // Passenger Defaults
   userWallet: '₦0',
   completedRuns: '0',
   activeTicket: null,
   tripHistory: [],
-  isLoading: false,
-  error: null,
-  
-  authReady: false,
-  isAuthenticated: false,
-  isProfileIncomplete: false, 
-  targetDashboard: '/userdashboard', // 🟢 Initialized with a safe default baseline string
 
-  // 🟢 A. Initialize the System Listener
+  // Driver Defaults
+  activeBuses: [],
+  manifestLedger: [],
+
+  // Initialize System Security Listener
   initAuthListener: () => {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -54,24 +70,23 @@ export const useTransitStore = create<TransitState>((set, get) => ({
         if (get().isAuthenticated) {
           try {
             const idToken = await user.getIdToken();
-            // Data synchronization handles both complete and partial onboarding context states cleanly
             await get().fetchDashboardContext(idToken);
           } catch (err: any) {
             set({ error: err.message });
           } finally {
-            // Guarantee authReady turns true so the loading screens can transition
             set({ authReady: true });
           }
           return;
         }
       }
-      
-      // Fallback if no user is found or session expired
-      set({ profile: null, isAuthenticated: false, isProfileIncomplete: false, targetDashboard: '/userdashboard', authReady: true });
+      set({ 
+        profile: null, isAuthenticated: false, isProfileIncomplete: false, 
+        targetDashboard: '/userdashboard', activeBuses: [], manifestLedger: [], authReady: true 
+      });
     });
   },
 
-  // 🟢 B. Handle the 30-Minute Inactivity Window
+  // Session Activity Guard
   checkSessionTimeout: () => {
     const thirtyMinutes = 30 * 60 * 1000;
     const now = Date.now();
@@ -88,73 +103,76 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     }
   },
 
-  // 🟢 C. Context Data Sync Fetcher (Fixed Variable Scoping & Token Leaks)
+  // Centralized Server Data Fetching Hydrator
   fetchDashboardContext: async (idToken) => {
     set({ isLoading: true, error: null });
     try {
-      // 1. Fetch profile first - this is our single critical dependency
+      // Step 1: Resolve User Identity Context (Critical Path)
       const profileRes = await fetch('/api/users/me', { 
         headers: { 'Authorization': `Bearer ${idToken}` } 
       });
 
-      if (!profileRes.ok) {
-        throw new Error(`Profile sync rejected with status code: ${profileRes.status}`);
-      }
-
+      if (!profileRes.ok) throw new Error("Identity resolution system failure.");
       const profileData = await profileRes.json();
 
-      // Handle incomplete profiles immediately without touching secondary data flows
       if (profileData.profileIncomplete) {
         set({
-          profile: null,
-          isProfileIncomplete: true,
+          profile: null, isProfileIncomplete: true,
           targetDashboard: profileData.navigationContext?.targetDashboard || '/userdashboard',
           isLoading: false
         });
         return;
       }
 
-      // 2. Safely fetch history in isolation so passenger/empty accounts won't crash the boot cycle
-      let trips = [];
-      try {
+      const userRole = profileData.user?.role;
+      const targetDashboard = profileData.navigationContext?.targetDashboard || '/userdashboard';
+
+      // 🏎️ ROLE BRANCH A: User is a Driver - Fetch Active Fleet & Passenger Booking Manifest
+      if (userRole === 'driver') {
+        const [busesRes, manifestRes] = await Promise.all([
+          fetch('/api/rides/buses', { headers: { 'Authorization': `Bearer ${idToken}` } }),
+          fetch('/api/rides/manifest', { headers: { 'Authorization': `Bearer ${idToken}` } })
+        ]);
+
+        const busesData = busesRes.ok ? await busesRes.json() : { buses: [] };
+        const manifestData = manifestRes.ok ? await manifestRes.json() : { manifest: [] };
+
+        set({
+          profile: profileData.user,
+          isProfileIncomplete: false,
+          targetDashboard,
+          activeBuses: busesData.buses || [],
+          manifestLedger: manifestData.manifest || [],
+          isLoading: false
+        });
+      } 
+      // 🎫 ROLE BRANCH B: User is a Passenger - Fetch Standard Trip Metrics
+      else {
         const historyRes = await fetch('/api/rides/history', { 
           headers: { 'Authorization': `Bearer ${idToken}` } 
         });
         
-        if (historyRes.ok) {
-          const historyData = await historyRes.json();
-          trips = historyData.trips || [];
-        } else {
-          // Log a warning on non-driver accounts instead of throwing a fatal system crash
-          console.warn(`Non-fatal ride history resolution bypass (Status: ${historyRes.status})`);
-        }
-      } catch (historyErr) {
-        console.error("Gracefully absorbed secondary data fetch exception:", historyErr);
+        const historyData = historyRes.ok ? await historyRes.json() : { trips: [] };
+        const trips = historyData.trips || [];
+
+        set({
+          profile: profileData.user,
+          isProfileIncomplete: false,
+          targetDashboard,
+          userWallet: `₦${profileData.user?.balance ?? 0}`,
+          tripHistory: trips,
+          completedRuns: String(trips.filter((t: any) => t.status === 'Completed').length),
+          activeTicket: trips[trips.length - 1] || null,
+          isLoading: false
+        });
       }
 
-      // 3. Finalize store hydration smoothly
-      set({
-        profile: profileData.user,
-        isProfileIncomplete: !profileData.navigationContext?.isOnboardingComplete,
-        userWallet: `₦${profileData.user?.balance ?? 0}`,
-        tripHistory: trips,
-        completedRuns: String(trips.filter((t: any) => t.status === 'Completed').length),
-        activeTicket: trips[trips.length - 1] || null,
-        targetDashboard: profileData.navigationContext?.targetDashboard || '/userdashboard',
-        isLoading: false,
-        error: null // Reset lingering error states on successful loads
-      });
-
     } catch (err: any) {
-      console.error("Fatal system workspace authentication failure:", err);
-      set({ 
-        error: err.message || "Failed to synchronize profile session context.", 
-        isLoading: false, 
-        profile: null 
-      });
+      set({ error: err.message, isLoading: false, profile: null });
     }
   },
 
+  // Passenger Booking Dispatch
   executeRideBooking: async (idToken, bookingPayload) => {
     localStorage.setItem('ridr_last_activity', String(Date.now()));
     try {
@@ -165,6 +183,52 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       });
       if (!response.ok) return false;
       await get().fetchDashboardContext(idToken);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // 🟢 Driver Dispatch: Deploy Fleet Shuttle
+  deployNewBus: async (idToken, busPayload) => {
+    localStorage.setItem('ridr_last_activity', String(Date.now()));
+    try {
+      const response = await fetch('/api/rides/buses', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify(busPayload)
+      });
+      if (!response.ok) return false;
+      
+      // Silently refresh store metrics to show the new bus instantly
+      await get().fetchDashboardContext(idToken);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // 🟢 Driver Dispatch: Toggle Ticket Payment Manifest Flag
+  togglePaymentStatus: async (idToken, bookingId) => {
+    try {
+      const response = await fetch(`/api/rides/manifest/${bookingId}/toggle`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      if (!response.ok) return false;
+
+      // Unpack updated status and map directly into active store arrays to avoid a heavy full-page re-fetch
+      const data = await response.json();
+      const currentManifest = get().manifestLedger;
+      
+      set({
+        manifestLedger: currentManifest.map(item => 
+          item.id === bookingId ? { ...item, status: data.nextStatus } : item
+        )
+      });
       return true;
     } catch {
       return false;

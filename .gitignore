@@ -1,24 +1,86 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# ==========================================
+# 🌍 GLOBAL OS & EDITOR FILES
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# Editor-specific states
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+.eslintcache
+.vite/
+
+
+# ==========================================
+# ⚛️ FRONTEND SPECIFIC (ridr-frontend)
+# ==========================================
+
+# Dependencies
+ridr-frontend/node_modules/
+**/node_modules/
+
+# Production Build Artifacts
+ridr-frontend/dist/
+ridr-frontend/dist-ssr/
+ridr-frontend/build/
+ridr-frontend/out/
+
+# Frontend Environment Secrets
+# ridr-frontend/.env
+ridr-frontend/.env.local
+ridr-frontend/.env.*.local
+*.local
+
+# Frontend Package Logs
+ridr-frontend/npm-debug.log*
+ridr-frontend/yarn-debug.log*
+ridr-frontend/yarn-error.log*
+ridr-frontend/pnpm-debug.log*
+ridr-frontend/lerna-debug.log*
+
+
+# ==========================================
+# 🐍 BACKEND SPECIFIC (ridr-backend)
+# ==========================================
+
+# Python Byte-compiled/optimized files
+ridr-backend/__pycache__/
+ridr-backend/**/*.pyc
+ridr-backend/**/*.pyo
+ridr-backend/**/*.pyd
+**/__pycache__/
+
+# Virtual Environments
+ridr-backend/.venv/
+ridr-backend/venv/
+ridr-backend/env/
+ridr-backend/ENV/
+
+# 🛡️ CRITICAL: Firebase Service Account & Secrets
+# ridr-backend/secrets/
+# ridr-backend/secrets/*.json
+# ridr-backend/.env
+
+# Python testing & diagnostic caches
+ridr-backend/.pytest_cache/
+ridr-backend/.coverage
+ridr-backend/.coverage.*
+ridr-backend/htmlcov/
+ridr-backend/*.egg-info/
+
+
+# ==========================================
+# 📊 GENERAL LOGS
+# ==========================================
+logs
+*.log

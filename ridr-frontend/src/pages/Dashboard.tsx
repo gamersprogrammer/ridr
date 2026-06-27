@@ -163,7 +163,7 @@ export const UserDashboard: React.FC = () => {
           {currentTab === 'overview' && (
             <div className="space-y-8 animate-in fade-in duration-200">
               <div className="text-left">
-                <h1 className="text-2xl font-semibold text-black tracking-tight">Passenger Dashboard</h1>
+                <h1 className="text-2xl font-semibold text-black tracking-tight">User Overview</h1>
                 <p className="text-sm text-neutral-500 font-normal mt-0.5">Manage virtual ticket and tracking profiles</p>
               </div>
 

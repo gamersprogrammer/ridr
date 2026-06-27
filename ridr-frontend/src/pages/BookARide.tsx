@@ -1,5 +1,9 @@
-import React, { useState } from 'react';
-import { Footer } from '@/components/common/Footer';
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  collection, query, where, onSnapshot 
+} from 'firebase/firestore';
+import { db, auth } from '../lib/firebase'; // Ensure db is exported from your firebase module
+
 import { 
   BusOptionCard, 
   SeatGrid, 
@@ -8,45 +12,107 @@ import {
   BusVehicle, 
   CampusSeat 
 } from '@/features/booking';
-
-// 🟢 Auth Driver Imports
-import { auth } from '../lib/firebase';
-
-const MOCK_BUSES: BusVehicle[] = [
-  { id: 'bus-01', name: 'Campus Coach 01', eta: '2 mins', departureTime: '13:30', availableSeats: 3, totalSeats: 8, price: '₦1200' },
-  { id: 'bus-02', name: 'Campus Coach 02', eta: '7 mins', departureTime: '13:40', availableSeats: 6, totalSeats: 8, price: '₦1200' },
-  { id: 'bus-03', name: 'Staff Shuttle', eta: '12 mins', departureTime: '13:45', availableSeats: 1, totalSeats: 8, price: '₦1300' },
-];
-
-const MOCK_SEATS: CampusSeat[] = [
-  { id: 'driver', status: 'occupied' },
-  { id: 'bs1', status: 'occupied' },
-  { id: 'bs2', status: 'occupied' },
-  { id: 'bs3', status: 'available' },
-  { id: 'bs4', status: 'available' },
-  { id: 'bs5', status: 'occupied' },
-  { id: 'bs6', status: 'available' },
-  { id: 'bs7', status: 'occupied' },
-  { id: 'bs8', status: 'available' },
-];
+import { useToastStore } from '@/store/useToastStore';
+import { Loader2 } from 'lucide-react';
 
 interface BookARideProps {
-  onBookingComplete?: () => void; // 🟢 Prop to trigger hot-reloading tables in UserDashboard
+  onBookingComplete?: () => void; 
 }
 
 export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
+  const showToast = useToastStore.getState().showToast;
+
+  // 🟢 1. Dynamic Live State Engines
+  const [buses, setBuses] = useState<BusVehicle[]>([]);
+  const [activeBookings, setActiveBookings] = useState<any[]>([]);
+  const [isLoadingBuses, setIsLoadingBuses] = useState(true);
+
   const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
   const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [passengerDetails] = useState({
-    name: auth.currentUser?.displayName || 'Ezeonyeasi Valentine',
-    phone: '+234 803 123 4567',
+    name: auth.currentUser?.displayName || 'FUTO Passenger',
+    phone: auth.currentUser?.phoneNumber || '08031112222',
   });
 
-  const selectedBus = MOCK_BUSES.find((b) => b.id === selectedBusId);
+  // 🟢 2. Pipeline Listener A: Stream Active Fleet Vehicles
+  useEffect(() => {
+    const busesQuery = query(collection(db, "buses"));
+    
+    const unsubscribe = onSnapshot(busesQuery, (snapshot) => {
+      const liveBuses: BusVehicle[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          name: data.name || 'Campus Shuttle',
+          eta: data.departureTime ? `Departs ${data.departureTime}` : 'Delayed',
+          departureTime: data.departureTime || '--:--',
+          availableSeats: Number(data.availableSeats ?? 8),
+          totalSeats: Number(data.totalSeats ?? 8),
+          price: data.price || '₦1200'
+        };
+      });
+      setBuses(liveBuses);
+      setIsLoadingBuses(false);
+    }, (err) => {
+      console.error("Fleet streaming exception:", err);
+      setIsLoadingBuses(false);
+    });
 
+    return () => unsubscribe();
+  }, []);
+
+  // Find the selected vehicle profile object snapshot
+  const selectedBus = useMemo(() => buses.find((b) => b.id === selectedBusId), [selectedBusId, buses]);
+
+  // 🟢 3. Pipeline Listener B: Stream Booked Seats for the Selected Bus Context
+  useEffect(() => {
+    if (!selectedBus?.name) {
+      setActiveBookings([]);
+      return;
+    }
+
+    // Real-time listener checks global bookings collection for matching active bus reservations
+    const bookingsQuery = query(
+      collection(db, "bookings"),
+      where("busName", "==", selectedBus.name)
+    );
+
+    const unsubscribe = onSnapshot(bookingsQuery, (snapshot) => {
+      const bookings = snapshot.docs.map(doc => doc.data());
+      setActiveBookings(bookings);
+    }, (err) => {
+      console.error("Manifest streaming exception:", err);
+    });
+
+    return () => unsubscribe();
+  }, [selectedBus?.name]);
+
+  // 🟢 4. Derived State: Dynamically Compute Seating Availability Matrices
+  const dynamicSeats = useMemo((): CampusSeat[] => {
+    const baseGridIds = ['bs1', 'bs2', 'bs3', 'bs4', 'bs5', 'bs6', 'bs7', 'bs8'];
+    
+    const occupiedSeatIds = new Set(
+      activeBookings.map(b => String(b.seat).toLowerCase().trim())
+    );
+
+    // 1. Explicitly type the driver seat to prevent string widening
+    const driverSeat: CampusSeat = { 
+      id: 'driver', 
+      status: 'occupied' 
+    };
+    
+    // 2. Explicitly type the array mapping to enforce the type guard rules
+    const passengerSeats: CampusSeat[] = baseGridIds.map(id => ({
+      id,
+      status: occupiedSeatIds.has(id) ? 'occupied' : 'available'
+    }));
+
+    // 3. Combine them safely now that the compilation contracts are locked
+    return [driverSeat, ...passengerSeats];
+  }, [activeBookings]);
   const handleBusSelect = (id: string) => {
     setSelectedBusId(id);
     setSelectedSeatId(null); 
@@ -58,14 +124,14 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
     }
   };
 
-  // 🟢 2. Real Full-Stack Live Request Loop Injection
+  // Dispatch Authorized Seat Allocation Request to your FastAPI endpoint
   const handleExecutePayment = async () => {
     if (!selectedSeatId || !selectedBus) return;
     setIsSubmitting(true);
 
     try {
       const currentUser = auth.currentUser;
-      if (!currentUser) throw new Error("Authentication state dropped. Please log back in.");
+      if (!currentUser) throw new Error("Session instance dropped. Please log back in.");
       
       const idToken = await currentUser.getIdToken();
 
@@ -79,40 +145,57 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
           busName: selectedBus.name,
           seatId: selectedSeatId,
           fare: selectedBus.price,
-          route: selectedBus.id === 'bus-03' ? 'FUTO Plaza ➔ Engineering Lab' : 'Ihiagwa Gate Terminal ➔ SEET Head Complex'
+          route: selectedBus.name.includes('SEET') 
+            ? 'Ihiagwa Gate Terminal ➔ SEET Head Complex' 
+            : 'Bank Road Terminal ➔ SOSC Complex'
         })
       });
 
-      if (!response.ok) throw new Error("Seat allocation rejected by dispatch server rules.");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Transaction matrix rejected by server.");
+      }
       
       const data = await response.json();
+      showToast(`Booking Confirmed! Ticket serial number: ${data.booking.ticketId}`, "success");
       
-      alert(`Booking Successful! Serial Ticket: ${data.booking.ticketId} issued to position ${selectedSeatId}.`);
-      
-      // Cleanup open state overlays
       setIsPaymentModalOpen(false);
       setSelectedSeatId(null);
 
-      // Fire synchronization re-hydration trigger if attached
       if (onBookingComplete) onBookingComplete();
 
     } catch (error: any) {
-      console.error("Booking loop failed:", error);
-      alert(error.message || "Transit terminal rejected transaction verification.");
+      console.error("Booking loop crash handler:", error);
+      showToast(error.message || "Failed to finalize seat allocation slot.", "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  if (isLoadingBuses) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center gap-2 text-neutral-400 font-bold text-xs uppercase tracking-wider">
+        <Loader2 className="w-6 h-6 animate-spin text-[#146321]" />
+        <span>Getting available vehicles...</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-premium-white text-neutral-800 antialiased flex flex-col justify-between pb-12">
-      <main className="flex-1 max-w-7xl mx-auto w-full py-5">
+    <div className="bg-premium-white text-neutral-800 antialiased flex flex-col justify-between pb-12 w-full">
+      <main className="flex-1 max-w-7xl mx-auto w-full py-5 px-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
+          {/* Active Fleet View list Column */}
           <div className="lg:col-span-7 space-y-4">
             <h3 className="text-xs font-medium tracking-wider text-neutral-500 text-left mb-2">Available Vehicles</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {MOCK_BUSES.map((bus) => (
+            {buses.length === 0 ? (
+              <div className="p-12 border border-dashed border-neutral-200 rounded-3xl text-center text-xs font-medium text-neutral-400 bg-white">
+                No active operational vehicle options logged on terminal lines currently.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {buses.map((bus) => (
                   <BusOptionCard 
                     key={bus.id} 
                     bus={bus} 
@@ -120,19 +203,21 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
                     onSelect={handleBusSelect} 
                   />
                 ))}
-            </div>
+              </div>
+            )}
           </div>
 
+          {/* Interactive Seating Matrix Column */}
           <div className="lg:col-span-5 space-y-4">
             <h3 className="text-xs font-medium tracking-wider text-neutral-500 text-left mb-2">Shuttle Seating Chart</h3>
             {selectedBusId ? (
               <SeatGrid
-                seats={MOCK_SEATS}
+                seats={dynamicSeats}
                 selectedSeatId={selectedSeatId}
                 onSeatSelect={(id) => setSelectedSeatId(id)}
               />
             ) : (
-              <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center text-xs font-medium text-neutral-400 select-none animate-in fade-in duration-200">
+              <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center text-xs font-medium text-neutral-500 bg-white select-none">
                 Please select an active shuttle variant from the left panel to initialize the passenger seating grid.
               </div>
             )}

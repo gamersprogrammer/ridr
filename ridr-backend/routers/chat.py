@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from typing import List
-import time
+from typing import List, Dict, Any
 import os
+from datetime import datetime
+from utils.auth import get_current_user
+from firebase_admin import firestore
+
 # Unified Google Gen AI SDK
 from google import genai
 from google.genai import types
@@ -10,8 +13,8 @@ import json
 
 router = APIRouter(prefix="/api/chat", tags=["Unified Communication Console"])
 
-# 1. Structural Schema Layouts
-class MessageModel(BaseModel):
+# --- Structural Schema Layouts ---
+class MessageResponse(BaseModel):
     id: str
     senderName: str
     senderRole: str
@@ -22,66 +25,138 @@ class MessageModel(BaseModel):
 class NewMessagePayload(BaseModel):
     text: str
 
-# 2. Shared In-Memory Database (Both endpoints read/write here)
-DB_MESSAGES: List[MessageModel] = [
-    MessageModel(id="1", senderName="Driver Oche", senderRole="Coach 01", text="Heavy traffic build-up near the FUTO Bank Road intersection. Advise Coach 02 to take the bypass detour.", timestamp="17:02", isMe=False),
-    MessageModel(id="2", senderName="Driver Ibrahim", senderRole="Coach 03", text="Roger that, heading toward SEET via the engineering link instead.", timestamp="17:05", isMe=False),
-    MessageModel(id="3", senderName="Martin Septimus", senderRole="Admin / Dispatch", text="Excellent coordination. Coach 02, please confirm your current position slot.", timestamp="17:08", isMe=True),
-    MessageModel(id="4", senderName="Driver Chinedu", senderRole="Coach 02", text="Just cleared Ihiagwa Gate Terminal. Completely filled with 8 passengers.", timestamp="17:10", isMe=False),
-]
+# ==========================================
+# 🟢 OPTIMIZED REST FALLBACK ENDPOINTS
+# ==========================================
 
-# 3. Endpoint A: Fetch Message Feed History
-@router.get("/messages", response_model=List[MessageModel])
-async def get_all_messages():
-    return DB_MESSAGES
+@router.get("/messages", response_model=List[MessageResponse])
+async def get_all_messages(firebase_user: dict = Depends(get_current_user)):
+    """REST Fallback: Streams the entire chat thread from Firestore chronologically."""
+    current_uid = firebase_user["uid"]
+    try:
+        db = firestore.client()
+        docs = db.collection("chat_messages").order_by("createdAt", direction=firestore.Query.ASCENDING).stream()
+        
+        compiled_history = []
+        for doc in docs:
+            data = doc.to_dict()
+            created_at = data.get("createdAt")
+            
+            # Format datetime object from Firestore to string pattern cleanly
+            timestamp_str = created_at.strftime("%H:%M") if created_at else "Recent"
+            
+            compiled_history.append(
+                MessageResponse(
+                    id=doc.id,
+                    senderName=data.get("senderName", "Anonymous Operator"),
+                    senderRole=data.get("senderRole", "Driver"),
+                    text=data.get("text", ""),
+                    timestamp=timestamp_str,
+                    isMe=data.get("senderUid") == current_uid
+                )
+            )
+        return compiled_history
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch chat logs: {str(e)}")
 
-# 4. Endpoint B: Post New Transmission Text strings
-@router.post("/messages", response_model=MessageModel)
-async def broadcast_message(payload: NewMessagePayload):
+
+@router.post("/messages", response_model=Dict[str, Any])
+async def broadcast_message(payload: NewMessagePayload, firebase_user: dict = Depends(get_current_user)):
+    """REST Fallback: Appends a text string directly to Firestore."""
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="Message body cannot be empty.")
     
-    new_message = MessageModel(
-        id=f"msg-{int(time.time() * 1000)}",
-        senderName="Martin Septimus",
-        senderRole="Admin / Dispatch",
-        text=payload.text.strip(),
-        timestamp=time.strftime("%H:%M"),
-        isMe=True
-    )
-    
-    DB_MESSAGES.append(new_message)
-    return new_message
+    uid = firebase_user["uid"]
+    try:
+        db = firestore.client()
+        
+        # Look up sender's operational name from users collection
+        user_doc = db.collection("users").document(uid).get()
+        user_data = user_doc.to_dict() if user_doc.exists else {}
+        
+        msg_data = {
+            "senderUid": uid,
+            "senderName": user_data.get("fullName", "Console Operator"),
+            "senderRole": "Active Driver" if user_data.get("role") == "driver" else "Admin Console",
+            "text": payload.text.strip(),
+            "createdAt": firestore.firestore.SERVER_TIMESTAMP
+        }
+        
+        doc_ref = db.collection("chat_messages").add(msg_data)
+        return {"success": True, "id": doc_ref[1].id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database transmission breakdown: {str(e)}")
 
-# 5. Endpoint C: Securely Ask Gemini to Analyze DB_MESSAGES
+
+# ==========================================
+# 🟢 LIVE RE-WIRED GEMINI LOG ANALYSIS EDGE
+# ==========================================
+
 @router.post("/analyze-logs")
-async def analyze_active_logs():
+async def analyze_active_logs(firebase_user: dict = Depends(get_current_user)):
+    """Queries live Firestore chat logs and pipes them directly to the Gemini analysis engine."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(status_code=500, detail="Gemini API Key missing in server configuration.")
 
-    client = genai.Client(api_key=api_key)
-
-    formatted_history = "\n".join([
-        f"[{m.timestamp}] {m.senderName} ({m.senderRole}): {m.text}"
-        for m in DB_MESSAGES
-    ])
-
-    system_prompt = f"""
-    You are the central transit logistics AI coordinator for ridR at FUTO.
-    Analyze the following real-time driver chat logs. Detect any delays, route diversions, traffic bottlenecks, weather hazards, or passenger backlogs.
-    Classify the current overall fleet operational severity status strictly as 'low', 'medium', or 'high'.
-    
-    Active Driver Feed:
-    {formatted_history}
-    """
-
     try:
+        db = firestore.client()
+        
+        # 1. Fetch the latest 50 logs using a descending query limit to manage processing costs
+        messages_query = db.collection("chat_messages") \
+                           .order_by("createdAt", direction=firestore.Query.DESCENDING) \
+                           .limit(50) \
+                           .stream()
+        
+        raw_messages = []
+        for doc in messages_query:
+            m_data = doc.to_dict()
+            created_at = m_data.get("createdAt")
+            timestamp_str = created_at.strftime("%H:%M") if isinstance(created_at, datetime) else "Recent"
+            
+            raw_messages.append({
+                "timestamp": timestamp_str,
+                "senderName": m_data.get("senderName", "Operator"),
+                "senderRole": m_data.get("senderRole", "Staff"),
+                "text": m_data.get("text", "")
+            })
+        
+        # 🛡️ Defensive Guard: If there are zero messages in the system, exit early with a low-severity summary
+        if not raw_messages:
+            return {
+                "success": True,
+                "data": {
+                    "severity": "low",
+                    "summary": "No communications recorded on the active logging network channels yet.",
+                    "recommended_action": "Maintain routine system observation monitors."
+                }
+            }
+
+        # 2. Reverse the array list to establish chronological order (oldest to newest) for Gemini's prompt flow
+        raw_messages.reverse()
+
+        # 3. Format the data into an explicit analytical text string
+        formatted_history = "\n".join([
+            f"[{m['timestamp']}] {m['senderName']} ({m['senderRole']}): {m['text']}"
+            for m in raw_messages
+        ])
+
+        # 4. Dispatch payload matrices to Google Vertex/GenAI Core systems
+        client = genai.Client(api_key=api_key)
+
+        system_prompt = f"""
+        You are the central transit logistics AI coordinator for the ridR network at FUTO campus.
+        Analyze the following real-time driver communication logs. Critically look for constraints, passenger queues, breakdowns, bottlenecks, weather disruptions, or route bypass events.
+        Classify the current overall fleet operational severity status strictly as 'low', 'medium', or 'high'.
+        
+        Active Live Driver Feed Logs:
+        {formatted_history}
+        """
+
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=system_prompt,
             config=types.GenerateContentConfig(
-                # 🟢 Force the model to emit clean JSON instead of markdown strings
                 response_mime_type="application/json",
                 response_schema={
                     "type": "OBJECT",
@@ -95,13 +170,9 @@ async def analyze_active_logs():
             )
         )
         
-        # Parse the raw text string into a clean Python dictionary object
         structured_data = json.loads(response.text)
-        
-        return {
-            "success": True,
-            "data": structured_data
-        }
+        return {"success": True, "data": structured_data}
 
     except Exception as e:
+        print(f"Critical AI Pipeline Crash Log: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Gemini Engine Pipeline Fault: {str(e)}")

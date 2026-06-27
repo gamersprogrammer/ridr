@@ -3,12 +3,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 import os
+import json
 import firebase_admin
 from firebase_admin import credentials
 
-
 # Hydrate system configurations out of the private .env template wrapper
 load_dotenv()
+
+# Detect current execution environment baseline
+ENV = os.getenv("ENV", "production")
 
 app = FastAPI(
     title="ridR Command Core Engine",
@@ -16,24 +19,56 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# ==========================================
+# 🛡️ SECURE HYBRID FIREBASE INITIALIZATION
+# ==========================================
 try:
-    # Dynamically locate the JSON file inside your local secrets folder
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    service_account_path = os.path.join(base_dir, "secrets", "firebase-admin.json")
+    # 🟢 Pattern A: Production Env String Lookup (Avoids committing raw JSON files to git)
+    firebase_env_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
     
-    # Authenticate the Admin instance with Google servers
-    cred = credentials.Certificate(service_account_path)
-    firebase_admin.initialize_app(cred)
-    print("🚀 Firebase Admin SDK initialized seamlessly!")
+    if firebase_env_json:
+        service_account_info = json.loads(firebase_env_json)
+        cred = credentials.Certificate(service_account_info)
+        firebase_admin.initialize_app(cred)
+        print("🚀 Firebase Admin SDK initialized via environment JSON string maps!")
     
+    # 🏢 Pattern B: Local Filesystem Fallback (For seamless offline local development)
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        service_account_path = os.path.join(base_dir, "secrets", "firebase-admin.json")
+        
+        if os.path.exists(service_account_path):
+            cred = credentials.Certificate(service_account_path)
+            firebase_admin.initialize_app(cred)
+            print("🚀 Firebase Admin SDK initialized via local secrets file path.")
+        else:
+            raise FileNotFoundError("No explicit Firebase environment strings or local secret paths resolved.")
+            
 except Exception as e:
     print(f"❌ Failed to boot Firebase Admin SDK: {str(e)}")
 
-# Wire up defensive CORS boundaries allowing clean handshakes with your local Vite proxy pipeline
+# ==========================================
+# 🌐 DYNAMIC CORS PRODUCTION MATRIX Handshake
+# ==========================================
+# Allows clean handshakes with local Vite paths or your live Vercel testing nodes
+allowed_origins = [
+    "http://localhost:5173", 
+    "http://127.0.0.1:5173"
+]
+
+production_frontend = os.getenv("FRONTEND_URL")
+if production_frontend:
+    allowed_origins.append(production_frontend)
+else:
+    # 💡 Fallback wildcard allows immediate public alpha-testing clearance 
+    # if you haven't provisioned your explicit Vercel domain yet.
+    if ENV == "production":
+        allowed_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"], 
-    allow_credentials=True,
+    allow_origins=allowed_origins, 
+    allow_credentials=True if "*" not in allowed_origins else False, # Strict cookie safety assertion
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -47,9 +82,11 @@ app.include_router(rides.router)
 
 @app.get("/")
 async def system_health_status():
-    return {"status": "operational", "node": "ridr-backend-core", "sync": True}
+    return {"status": "operational", "node": "ridr-backend-core", "sync": True, "environment": ENV}
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8000))
-    # Boot the async thread worker engine to start listening for transactions
-    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+    # 🟢 Deactivate costly runtime watchers (reload) when running inside live production nodes
+    should_reload = True if ENV == "development" else False
+    
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=should_reload)
