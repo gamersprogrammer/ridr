@@ -9,6 +9,10 @@ interface MobileAdminSidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase'; // Verify this relative path matches your directory setup
+import { useToastStore } from '@/store/useToastStore';
+// import { useActionData } from 'react-router-dom';
 
 export const MobileAdminSidebar: React.FC<MobileAdminSidebarProps> = memo(({ 
   currentTab, 
@@ -16,12 +20,23 @@ export const MobileAdminSidebar: React.FC<MobileAdminSidebarProps> = memo(({
   isOpen, 
   onClose 
 }) => {
+  const showToast = useToastStore.getState().showToast
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'fleet', label: 'Active Buses', icon: Bus },
     { id: 'payments', label: 'Payments', icon: Wallet },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 3 },
   ];
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      showToast("Sign out successfu.", "success")
+    } catch (err: any){
+      console.log("Sign out unsuccessful:", err)
+      showToast("Error signing out.", "error")
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -101,9 +116,9 @@ export const MobileAdminSidebar: React.FC<MobileAdminSidebarProps> = memo(({
             <Settings className="w-4 h-4 text-neutral-400" />
             <span>Settings</span>
           </button>
-          <button type="button" className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 outline-none">
+          <button type="button" onClick={handleSignOut} className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 outline-none">
             <LogOut className="w-4 h-4" />
-            <span>Exit Console</span>
+            <span>Sign Out</span>
           </button>
         </div>
 

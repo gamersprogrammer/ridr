@@ -9,6 +9,10 @@ interface MobileUserSidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
+import {useToastStore} from '@/store/useToastStore'; // 🟢 1. Import the global toast store for user feedback
+
+// 🟢 1. Import the core Firebase auth instance
+import { auth } from '../../../lib/firebase'; 
 
 export const MobileUserSidebar: React.FC<MobileUserSidebarProps> = memo(({ 
   currentTab, 
@@ -16,12 +20,26 @@ export const MobileUserSidebar: React.FC<MobileUserSidebarProps> = memo(({
   isOpen, 
   onClose 
 }) => {
+  const showToast = useToastStore.getState().showToast
   const menuItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'booking', label: 'Book a Ride', icon: Car },
     { id: 'trips', label: 'My Trips', icon: Clock },
     { id: 'wallet', label: 'Wallet Ledger', icon: Wallet },
   ];
+
+  const handleSignOut = async () => {
+    try {
+      localStorage.removeItem('ridr_last_activity')
+
+      await auth.signOut();
+      showToast("You have successfully signed out.", "success")
+
+    } catch (err: any){
+      console.error("Failed to logout.", err)
+      showToast("Sign out unsuccessful. Please try again", "error")
+    }
+  }
 
   if (!isOpen) return null;
 
@@ -92,7 +110,7 @@ export const MobileUserSidebar: React.FC<MobileUserSidebarProps> = memo(({
             <Settings className="w-4 h-4 text-neutral-400" />
             <span>Profile Settings</span>
           </button>
-          <button type="button" className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 outline-none">
+          <button type="button" onClick={handleSignOut} className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 outline-none">
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
           </button>

@@ -27,7 +27,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
   const handleSignOut = async () => {
     try {
       await signOut(auth);
-      showToast("Console session closed safely.", "success");
+      showToast("Sign out successful.", "success");
     } catch (err: any) {
       console.error("Failed to cleanly disconnect admin session:", err);
       showToast("Error terminating session. Please refresh your browser.", "error");
@@ -97,7 +97,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
           className="w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl outline-none transition-colors duration-150"
         >
           <LogOut className="w-4 h-4" />
-          <span>Exit Console</span>
+          <span>Sign out</span>
         </button>
       </div>
     </aside>
