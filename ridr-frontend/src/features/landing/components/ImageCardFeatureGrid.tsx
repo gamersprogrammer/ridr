@@ -59,7 +59,7 @@ export const ImageCardFeatureGrid: React.FC = () => {
               {/* Card Meta Content Block */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="p-2.5 bg-brand-green/10 text-brand-green rounded-xl">
+                  <div className="  text-neutral-500">
                     <Icon className="w-4 h-4" />
                   </div>
                   <Badge variant="neutral">{card.badge}</Badge>
