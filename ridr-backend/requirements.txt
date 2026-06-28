@@ -6,3 +6,4 @@ google-genai
 solana
 solders==0.21.0
 python-dotenv==1.0.1
+firebase-admin
