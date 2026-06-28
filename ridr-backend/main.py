@@ -53,7 +53,8 @@ except Exception as e:
 # Allows clean handshakes with local Vite paths or your live Vercel testing nodes
 allowed_origins = [
     "http://localhost:5173", 
-    "http://127.0.0.1:5173"
+    "http://127.0.0.1:5173",
+    "ridr-test.vercel.app"
 ]
 
 production_frontend = os.getenv("FRONTEND_URL")
