@@ -36,7 +36,7 @@ export const UserSidebar: React.FC<UserSidebarProps> = memo(({ currentTab, onTab
       await auth.signOut();
       showToast("You have been signed out successfully.", "success");
       
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to cleanly terminate auth session:", error);
       showToast("Terminal authentication gateway error. Please try again.", "error");
     }

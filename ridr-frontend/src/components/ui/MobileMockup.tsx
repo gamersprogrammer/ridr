@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bus } from 'lucide-react';
+import { Bus, CreditCard } from 'lucide-react';
 
 export const MobileMockup: React.FC = () => {
   return (
@@ -98,10 +98,7 @@ export const MobileMockup: React.FC = () => {
             {/* Wallet Info Line */}
             <div className="flex items-center justify-between p-2.5 bg-card-surface border border-neutral-300 rounded-xl mb-3">
               <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-600">
-                <svg className="w-3.5 h-3.5 text-brand-green" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
-                </svg>
+                <CreditCard className="w-3.5 h-3.5" />
                 <span>Payment</span>
               </div>
               <span className="font-bold text-xs text-neutral-900">₦1200</span>

@@ -40,9 +40,9 @@ export const ImageCardFeatureGrid: React.FC = () => {
     <section className="w-full max-w-7xl mx-auto px-6 py-16 space-y-12">
       
       {/* Layout Title Banner */}
-      <div className="text-center space-y-2">
+      <div className="text-start space-y-2">
         <h2 className="text-3xl font-black text-neutral-900 tracking-tight">Core System Architecture</h2>
-        <p className="text-xs text-neutral-400 font-normal tracking-widest max-w-md mx-auto">
+        <p className="text-xs text-neutral-500 font-normal leading-relaxed max-w-md">
           High-Fidelity UI elements built to power clean, predictable transit monitoring pipelines
         </p>
       </div>

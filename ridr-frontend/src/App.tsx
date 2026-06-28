@@ -33,8 +33,8 @@ const ProtectedRoute = ({ children, isDriverPage = false }: { children: React.Re
     return (
       <div className="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center gap-3 select-none">
         <Loader2 className="w-8 h-8 text-[#146321] animate-spin stroke-[2.5]" />
-        <span className="text-xs text-neutral-400 font-bold tracking-wider uppercase">
-          Synchronizing Workspace...
+        <span className="text-xs text-neutral-500 font-medium tracking-wider">
+          Loading...
         </span>
       </div>
     );
@@ -155,8 +155,8 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center gap-3 select-none">
         <Loader2 className="w-8 h-8 text-[#146321] animate-spin stroke-[2.5]" />
-        <span className="text-xs text-neutral-400 font-bold tracking-wider uppercase">
-          Bootstrapping Transit Network...
+        <span className="text-xs text-neutral-500 font-medium tracking-wider">
+          Loading...
         </span>
       </div>
     );
