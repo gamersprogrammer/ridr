@@ -21,7 +21,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
     <div className="bg-card-surface border border-neutral-200 rounded-3xl p-8 hover:shadow-md transition-all duration-200 flex flex-col justify-between text-left group">
       <div className="space-y-5">
         {/* Soft 5% opacity tint circle matching your FUTO Green accent */}
-        <div className="w-12 h-12 rounded-full bg-brand-green/5 flex items-center justify-center text-brand-green">
+        <div className="w-12 h-12 flex items-center justify-center text-neutral-500">
           <Icon className="w-5 h-5" />
         </div>
         

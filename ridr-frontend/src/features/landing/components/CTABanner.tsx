@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 
 interface CTABannerProps {
   onActionClick: () => void;
@@ -15,13 +16,11 @@ export const CTABanner: React.FC<CTABannerProps> = ({ onActionClick }) => {
         {/* <div className="absolute top-0 right-0 w-80 h-80 bg-brand-green/10 rounded-full blur-[100px] pointer-events-none -mr-20 -mt-20" /> */}
         
         <div className="space-y-4 max-w-2xl relative z-10">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-widest text-brand-green bg-brand-green/10 border border-brand-green/20 px-3 py-1 rounded-full">
-            <Sparkles className="w-3 h-3 text-brand-green" /> Immediate Node Onboarding
-          </span>
+        <Badge variant="brand">Immediate Onboarding</Badge>
           <h2 className="text-3xl md:text-4xl font-black text-black tracking-tight leading-tight">
             Ready to completely transform your daily commute?
           </h2>
-          <p className="text-sm md:text-base text-neutral-400 font-medium max-w-xl leading-relaxed">
+          <p className="md:text-base text-neutral-500 font-normal text-base max-w-xl leading-relaxed">
             Stop waiting in unpredictable lines at the terminal gates. Claim your seat tracking vectors and transit loop keys straight from your phone profile.
           </p>
         </div>
