@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../lib/firebase'; // Adjust path depth if needed
+// 🟢 Injected: Imported 'db' along with collection/onSnapshot drivers for Firestore tracking
+import { collection, onSnapshot } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase'; 
 
 interface UserProfile {
   fullName: string;
@@ -28,6 +30,9 @@ interface TransitState {
   // 🏎️ Driver / Admin Specific States
   activeBuses: any[];
   manifestLedger: any[];
+  
+  // 🟢 NEW: Global Ratings State parameters
+  driverRatings: Record<string, number>;
 
   // Global Dispatches
   initAuthListener: () => void;
@@ -40,6 +45,11 @@ interface TransitState {
   // 🟢 Driver Actions Added to Store Context
   deployNewBus: (idToken: string, busPayload: any) => Promise<boolean>;
   togglePaymentStatus: (idToken: string, bookingId: string) => Promise<boolean>;
+  
+  // 🟢 NEW: Global Live Ratings Subscription Trigger
+  listenToGlobalRatings: () => () => void;
+  completeBusRun: (idToken: string, busId: string) => Promise<boolean>;
+  completePassengerTicket: (idToken: string, bookingId: string) => Promise<boolean>;  
 }
 
 export const useTransitStore = create<TransitState>((set, get) => ({
@@ -60,6 +70,9 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   // Driver Defaults
   activeBuses: [],
   manifestLedger: [],
+  
+  // 🟢 NEW: Initialized empty evaluation mapping dictionary
+  driverRatings: {},
 
   // Initialize System Security Listener
   initAuthListener: () => {
@@ -233,5 +246,73 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     } catch {
       return false;
     }
+  },
+  completeBusRun: async (idToken, busId) => {
+  try {
+    const response = await fetch(`/api/rides/buses/${busId}/complete`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${idToken}` }
+    });
+    if (!response.ok) return false;
+    
+    // Instantly hydrate dashboard datasets to clear the completed bus
+    await get().fetchDashboardContext(idToken);
+    return true;
+  } catch {
+    return false;
+  }
+},
+
+// 🎫 Action 2: Complete an individual passenger booking run (From UserDashboard)
+completePassengerTicket: async (idToken, bookingId) => {
+  try {
+    const response = await fetch(`/api/rides/manifest/${bookingId}/complete`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${idToken}` }
+    });
+    if (!response.ok) return false;
+
+    // Instantly hydrate passenger metrics so state switches to rating loop view
+    await get().fetchDashboardContext(idToken);
+    return true;
+  } catch {
+    return false;
+  }
+},
+
+  // 🟢 NEW: REAL-TIME GLOBAL RATINGS SNAPSHOT LISTENER
+  listenToGlobalRatings: () => {
+    const reviewsRef = collection(db, "reviews");
+
+    // Establishes a singular real-time bridge link channel for computing averages
+    return onSnapshot(reviewsRef, (snapshot) => {
+      const runningTotals: Record<string, { sum: number; count: number }> = {};
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        const driverId = data.driver_id;
+        const rating = data.rating;
+        
+        if (!driverId || typeof rating !== 'number') return;
+
+        if (!runningTotals[driverId]) {
+          runningTotals[driverId] = { sum: 0, count: 0 };
+        }
+        runningTotals[driverId].sum += rating;
+        runningTotals[driverId].count += 1;
+      });
+
+      // Calculate final rolling averages mapped to individual unique keys
+      const finalAverages: Record<string, number> = {};
+      Object.keys(runningTotals).forEach((driverId) => {
+        const { sum, count } = runningTotals[driverId];
+        finalAverages[driverId] = Number((sum / count).toFixed(1));
+      });
+
+      // Atomic store mutation loop
+      set({ driverRatings: finalAverages });
+    }, (error) => {
+      console.error("Global reviews real-time channel sync barrier:", error);
+    });
   }
 }));

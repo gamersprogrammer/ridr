@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 import os
 import json
 import firebase_admin
-from firebase_admin import credentials
+from firebase_admin import credentials, firestore
 
 # Hydrate system configurations out of the private .env template wrapper
 load_dotenv()
@@ -46,6 +46,8 @@ try:
             
 except Exception as e:
     print(f"❌ Failed to boot Firebase Admin SDK: {str(e)}")
+
+app.state.db = firestore.client()
 
 # ==========================================
 # 🌐 DYNAMIC CORS PRODUCTION MATRIX Handshake

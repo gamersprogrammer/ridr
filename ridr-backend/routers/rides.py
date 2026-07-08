@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Dict, Any
@@ -20,6 +20,8 @@ class DeployBusPayload(BaseModel):
     name: str
     departureTime: str
     price: str = "₦1200"
+    route: str = "Campus Terminal ➔ Douglas Market" 
+    deployedDate: str = ""
 
 # --- Advanced Security Guards (RBAC) ---
 
@@ -125,6 +127,9 @@ async def deploy_new_bus(payload: DeployBusPayload, driver_profile: dict = Depen
             "availableSeats": 8, # Standard FUTO shuttle seating capacity baseline
             "totalSeats": 8,
             "price": payload.price,
+            "route": payload.route,                 
+            "deployedDate": payload.deployedDate,
+            "status": "Active",
             "driverUid": driver_profile["uid"]
         }
         
@@ -208,3 +213,106 @@ async def toggle_passenger_verification(booking_id: str, driver_profile: dict = 
         raise he
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database state patch exception: {str(e)}")
+
+@router.post("/buses/{bus_id}/complete")
+def complete_bus_run(bus_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """
+    Closes an outbound transit corridor run.
+    Atomically updates the bus lifecycle and flags associated passenger bookings 
+    as Completed to trigger their local review panels.
+    """
+    try:
+
+        db = request.app.state.db
+        # 1. Locate and pull the target bus document reference from Firestore
+        bus_ref = db.collection("buses").document(bus_id)
+        bus_snap = bus_ref.get()
+
+        if not bus_snap.exists:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, 
+                detail="Target vehicle registry node not found in active streams."
+            )
+
+        # Update the bus document itself (either flag it completed, or delete if tracking disappears)
+        bus_ref.update({
+            "status": "Completed"
+            # If your app drops finished runs from active queries, you could use bus_ref.delete() instead
+        })
+
+        # =====================================================================
+        # 🟢 2. CRITICAL STEP: AUTOMATICALLY UPDATE PASSENGER TICKETS STATUS
+        # =====================================================================
+        # Query all active or scheduled bookings associated with this specific driver node
+        bookings_ref = db.collection("bookings")
+        active_bookings = (
+            bookings_ref
+            .where("driver_id", "==", bus_id)
+            .where("status", "in", ["Active", "Scheduled"])
+            .stream()
+        )
+
+        # Use a Firestore batch to write all passenger updates atomically in one network trip
+        batch = db.batch()
+        count = 0
+        
+        for booking in active_bookings:
+            batch.update(booking.reference, {
+                "status": "Completed",
+                "reviewed": False  # Crucial! Opens up our new PassengerRating card instantly
+            })
+            count += 1
+            
+        batch.commit()
+
+        return {
+            "success": True, 
+            "message": f"Corridor tracking run closed. {count} passenger metrics updated atomically."
+        }
+
+    except HTTPException as http_err:
+        raise http_err
+    except Exception as e:
+        print(f"Error executing bus run completion sequence: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+            detail="Internal metadata processing engine failure."
+        )
+
+@router.get("/verify-ticket/{ticket_id}")
+async def verify_passenger_ticket(ticket_id: str, current_user: dict = Depends(require_driver_role)):
+    """
+    Gate Security Clearance Endpoint.
+    Allows authenticated drivers to look up booking status records directly via a scan URL.
+    """
+    try:
+        db = firestore.client()
+        
+        # 1. Search Firestore for a matching document identifier mapping node
+        # We query both by native document ID and your customized string 'id' field for safety
+        booking_ref = db.collection("bookings").document(ticket_id).get()
+        
+        booking_data = None
+        if booking_ref.exists:
+            booking_data = booking_ref.to_dict()
+        else:
+            # Fallback scan lookup search by our random payload generated 'id' property field
+            query_stream = db.collection("bookings").where("id", "==", ticket_id).limit(1).stream()
+            for doc in query_stream:
+                booking_data = doc.to_dict()
+                
+        if not booking_data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket signature reference not found inside active logging tables."
+            )
+            
+        return {
+            "success": True,
+            "ticket": booking_data
+        }
+        
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gate scanner validation runtime exception: {str(e)}")

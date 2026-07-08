@@ -43,13 +43,13 @@ export const TripHistoryLedger: React.FC<TripHistoryLedgerProps> = memo(({ trips
                     {trip.busName}
                   </span>
                 </td>
-                <td className="py-4 px-6 text-center font-medium font-black text-brand-green text-sm">{trip.seat}</td>
+                <td className="py-4 px-6 text-center font-medium font-black text-neutral-600 text-sm">{trip.seat}</td>
                 <td className="py-4 px-6 text-right ffont-medium text-neutral-600 text-sm">{trip.fare}</td>
                 <td className="py-4 px-6 text-center">
                   <span className={`text-[10px] font-bold px-2.5 py-0.5 ${
                     trip.status === 'Completed' 
                       ? ' text-brand-green' 
-                      : ' text-red-700'
+                      : ' text-brand-green'
                   }`}>
                     {trip.status}
                   </span>
