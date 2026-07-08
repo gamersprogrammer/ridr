@@ -113,7 +113,7 @@ export const MobileAdminSidebar: React.FC<MobileAdminSidebarProps> = memo(({
         {/* Footer Configurations Panel */}
         <div className="pt-6 border-t border-neutral-100 space-y-1">
           <button type="button" className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-neutral-500 hover:text-neutral-900 outline-none">
-            <Settings className="w-4 h-4 text-neutral-400" />
+            <Settings className="w-4 h-4 text-neutral-500" />
             <span>Settings</span>
           </button>
           <button type="button" onClick={handleSignOut} className="w-full flex items-center gap-3 py-3 px-4 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 outline-none">

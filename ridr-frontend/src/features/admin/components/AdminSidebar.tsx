@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { 
   LayoutDashboard, Bus, MessageSquare, Settings, LogOut, Wallet,
 } from 'lucide-react';
 
-// 🟢 1. Core Firebase Auth Driver Imports
+// Core Firebase Auth Driver Imports
 import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase'; // Verify this relative path matches your directory setup
+import { auth } from '@/lib/firebase'; 
+import { useTransitStore } from '@/store/useTransitStore';
 import { useToastStore } from '@/store/useToastStore';
 
 interface SidebarProps {
@@ -16,14 +17,25 @@ interface SidebarProps {
 export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }) => {
   const showToast = useToastStore.getState().showToast;
 
-  const menuItems = [
+  // 🟢 1. Grab the reactive unread chat counter directly from your store layer
+  // Note: If you haven't explicitly added this to your TransitState interface yet, you can add it as a number
+  const unreadCount = useTransitStore((state) => (state as any).unreadCount || 0);
+
+  // 🟢 2. Wrap menu entries in a useMemo hook so it accurately recalculates whenever counts shift
+  const menuItems = useMemo(() => [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'fleet', label: 'Active Buses', icon: Bus },
     { id: 'payments', label: 'Payments', icon: Wallet },
-    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 3 },
-  ];
+    { 
+      id: 'messages', 
+      label: 'Messages', 
+      icon: MessageSquare, 
+      // 🟢 Shows badge value only if there are active unread notifications pending
+      badge: unreadCount > 0 ? unreadCount : undefined 
+    },
+  ], [unreadCount]);
 
-  // 🟢 2. Senior Sign-Out Handler
+  // Sign-Out Lifecycle Handler
   const handleSignOut = async () => {
     try {
       await signOut(auth);
@@ -34,8 +46,10 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
     }
   };
 
+  const isSettingsActive = currentTab === 'settings';
+
   return (
-    <aside className="w-64 bg-card-surface border-r border-neutral-200 min-h-screen hidden lg:flex flex-col justify-between p-6 shrink-0 select-none">
+    <aside className="w-64 bg-card-surface border-r border-neutral-200 min-h-screen hidden lg:flex flex-col justify-between p-6 shrink-0 select-none bg-white">
       <div className="space-y-8">
         
         {/* Workspace Brand Footprint */}
@@ -68,7 +82,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
                   <span>{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md transition-all duration-150 ${
                     isActive ? 'bg-premium-white text-brand-green' : 'bg-brand-green text-premium-white'
                   }`}>
                     {item.badge}
@@ -81,22 +95,26 @@ export const AdminSidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }
       </div>
 
       {/* System Footer Core Parameters */}
-      <div className="pt-6 border-t border-neutral-100 space-y-1">
+      <div className="pt-6 space-y-1">
         <button
           type="button"
-          className="w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold text-neutral-500 hover:text-neutral-900 rounded-xl outline-none"
+          onClick={() => onTabChange('settings')}
+          className={`w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold rounded-xl outline-none transition-all ${
+            isSettingsActive 
+              ? 'bg-brand-green text-premium-white shadow-sm' 
+              : 'text-neutral-500 hover:text-brand-green hover:bg-premium-white'
+          }`}
         >
-          <Settings className="w-4 h-4 text-neutral-400" />
+          <Settings className={`w-4 h-4 shrink-0 ${isSettingsActive ? 'text-premium-white' : 'text-neutral-500'}`} />
           <span>Settings</span>
         </button>
         
-        {/* 🟢 3. Attached click execution event listener directly to button wrapper */}
         <button
           type="button"
           onClick={handleSignOut}
           className="w-full flex items-center gap-3 py-3 px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl outline-none transition-colors duration-150"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-4 h-4 shrink-0" />
           <span>Sign out</span>
         </button>
       </div>

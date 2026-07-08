@@ -38,8 +38,12 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
   });
 
   // 🟢 2. Pipeline Listener A: Stream Active Fleet Vehicles
-  useEffect(() => {
-    const busesQuery = query(collection(db, "buses"));
+useEffect(() => {
+    // 🔥 THE FIX: Tell Firestore to ONLY send buses that are strictly marked as 'Active'
+    const busesQuery = query(
+      collection(db, "buses"),
+      where("status", "==", "Active")
+    );
     
     const unsubscribe = onSnapshot(busesQuery, (snapshot) => {
       const liveBuses: BusVehicle[] = snapshot.docs.map(doc => {
@@ -47,6 +51,7 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
         return {
           id: doc.id,
           name: data.name || 'Campus Shuttle',
+          route: data.route || 'Campus Terminal ➔ SEET Head Complex',
           eta: data.departureTime ? `Departs ${data.departureTime}` : 'Delayed',
           departureTime: data.departureTime || '--:--',
           availableSeats: Number(data.availableSeats ?? 8),
@@ -217,7 +222,7 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
                 onSeatSelect={(id) => setSelectedSeatId(id)}
               />
             ) : (
-              <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center text-xs font-medium text-neutral-500 bg-white select-none">
+              <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center text-xs font-medium text-neutral-400 bg-white select-none">
                 Please select an active shuttle variant from the left panel to initialize the passenger seating grid.
               </div>
             )}

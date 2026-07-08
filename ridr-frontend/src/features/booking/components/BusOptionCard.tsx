@@ -1,9 +1,10 @@
 import React, { memo } from 'react';
-import { Users, Clock } from 'lucide-react';
+import { Bus, Share2 } from 'lucide-react';
 
 export interface BusVehicle {
   id: string;
   name: string;
+  route: string; // 🟢 Declaration updated for mapping features
   eta: string;
   departureTime: string;
   availableSeats: number;
@@ -22,57 +23,103 @@ export const BusOptionCard: React.FC<BusOptionCardProps> = memo(({ bus, isSelect
   const isSoldOut = bus.availableSeats === 0;
 
   return (
-    <button
-      type="button"
-      disabled={isSoldOut}
-      onClick={() => onSelect(bus.id)}
+    <div
+      onClick={() => {
+        if (!isSoldOut) onSelect(bus.id);
+      }}
       className={`
-        w-full h-full p-5 bg-card-surface border rounded-2xl flex flex-col justify-between 
-        text-left transition-all duration-200 outline-none group select-none gap-4
-        
-        ${isSoldOut ? 'opacity-50 bg-neutral-50 cursor-not-allowed border-neutral-200' : 'cursor-pointer'}
+        w-full bg-white border rounded-xl overflow-hidden flex flex-col justify-between 
+        text-left transition-all duration-200 select-none shadow-xs
+        ${isSoldOut ? 'opacity-65 bg-neutral-50/50 cursor-not-allowed' : 'cursor-pointer'}
         ${isSelected 
-          ? 'border-brand-green ring-brand-green ring-offset-2 ring-offset-premium-white shadow-md shadow-brand-green/5' 
-          : 'border-neutral-200 hover:border-neutral-300 hover:shadow-xs'
+          ? 'border-brand-green ring-2 ring-brand-green/30 shadow-md scale-[1.01]' 
+          : 'border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm'
         }
-        
-        focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2
       `}
     >
-      {/* Header Info */}
-      <div className="flex items-center justify-between w-full gap-4">
-        <div className="flex items-center flex-grow gap-3 min-w-0">
-          <div className={`p-3 rounded-xl transition-colors shrink-0 ${
-            isSelected ? 'bg-brand-green text-premium-white' : 'bg-neutral-100 text-neutral-600 group-hover:bg-neutral-200'
-          }`}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-            </svg>
-          </div>
-          <h4 className="font-medium text-neutral-900 text-sm tracking-tight truncate">{bus.name}</h4>
-        </div>
-        <span className="text-xs font-mono font-base text-neutral-500 shrink-0">{bus.id.toUpperCase()}</span>
-      </div>
-
-      {/* Map Route Placeholder */}
-      <div className="w-full py-6 bg-neutral-50 border border-neutral-200/60 rounded-xl text-center text-neutral-500 font-semibold text-xs">
-        Route via Live Dispatch API
-      </div>
-
-      {/* Bottom Metadata Panel */}
-      <div className="w-full pt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium border-t border-neutral-100">
-        <span className="flex items-center gap-1 font-base text-brand-green shrink-0">
-          <Clock className="w-3.5 h-3.5 stroke-[2.5]" /> {isSoldOut ? 'Departed' : `${bus.eta} ETA`}
-        </span>
-        <span className="text-neutral-500">Leaves {bus.departureTime}</span>
-        
-        <span className={`inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full font-bold ml-auto shrink-0 ${
-          isUrgent && !isSoldOut ? ' text-red-700  animate-pulse' : ' text-brand-green'
+      {/* 1. CARD HEADER CONTAINER */}
+      <div className="p-4 flex items-center gap-3 bg-white">
+        {/* 2. ROUNDED AVATAR BADGE */}
+        <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors shrink-0 ${
+          isSelected ? 'bg-brand-green text-white' : 'bg-neutral-100 text-neutral-600'
         }`}>
-          <Users className="w-3 h-3" /> {isSoldOut ? 'Full' : `${bus.availableSeats}/${bus.totalSeats} open`}
-        </span>
+          <Bus className="w-5 h-5 stroke-[2]" />
+        </div>
+        
+        {/* 3 & 4. TITLE & SECONDARY TEXT COLUMN */}
+        <div className="min-w-0 flex-1">
+          <h4 className="font-semibold text-neutral-900 text-sm tracking-tight truncate leading-tight">
+            {bus.name}
+          </h4>
+          <span className="text-[11px] font-medium text-neutral-500 block mt-0.5 tracking-wide uppercase font-mono">
+            {bus.id.toUpperCase()} • Leaves {bus.departureTime}
+          </span>
+        </div>
       </div>
-    </button>
+
+      {/* 5. FULL-BLEED MEDIA BLOCK */}
+      <div className="w-full aspect-[16/10] bg-neutral-100 border-y border-neutral-200/60 relative overflow-hidden group">
+        <iframe
+          title={`Transit route tracking for ${bus.name}`}
+          width="100%"
+          height="100%"
+          style={{ border: 0 }}
+          loading="lazy"
+          allowFullScreen
+          // 🟢 THE CRITICAL FIX: Explicitly targets the open embedded search endpoint with NO key string appended
+          src={`https://maps.google.com/maps?q=${encodeURIComponent(
+            bus.route ? (bus.route.split('➔')[1]?.trim() || bus.route) : "Federal University of Technology Owerri"
+          )}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+        />
+
+        {/* OVERLAY PANEL */}
+          {/* <div className="absolute top-3 left-3 bg-premium-white/60 shadow-2xs border border-neutral-200/80 px-3 py-1.5 rounded-xl pointer-events-none z-10">
+            <span className="block text-[9px] uppercase tracking-widest font-black text-neutral-400 leading-none">
+              Live Core Dispatch Tracking
+            </span>
+            <span className="text-[11px] font-bold text-neutral-700 mt-1 block truncate max-w-[220px]">
+              {bus.route || "FUTO Internal Transit Line"}
+            </span>
+          </div> */}
+      </div>
+
+      {/* 6. SUPPORTING TEXT BLOCK */}
+      <div className="p-4 text-xs font-base leading-relaxed bg-card-surface">
+        {isSoldOut ? (
+          <p className="text-red-500 font-base">This scheduled operational shuttle run has departed full.</p>
+        ) : (
+          <p className="text-neutral-400">
+            Currently tracking route with <span className={isUrgent ? "text-red-600 font-bold" : "text-brand-green font-bold"}>{bus.availableSeats}/{bus.totalSeats} open slots</span> available.
+          </p>
+        )}
+      </div>
+
+      {/* 7 & 8. BOTTOM ACTIONS & METRICS ROW */}
+      <div className="px-4 py-2.5 bg-neutral-50/50 flex items-center justify-between gap-4 select-none">
+        {/* Left Side: Pricing Badge Indicator */}
+        <div className="flex items-center">
+          <span className="text-xs font-bold font-mono text-neutral-800 px-2.5 py-1 bg-white border border-neutral-200 rounded-md shadow-3xs">
+            {bus.price}
+          </span>
+        </div>
+
+        {/* Right Side: Status Actions Indicators */}
+        <div className="flex items-center gap-2 text-neutral-400">
+          <button 
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation(); // Prevents selection firing when clicking share
+              navigator.clipboard.writeText(`${window.location.origin}/verify-ticket/${bus.id}`);
+            }}
+            className="p-1.5 hover:bg-neutral-200/60 rounded-lg text-neutral-500 hover:text-brand-green transition-colors outline-none"
+            title="Share route data info link"
+          >
+            <Share2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+    </div>
   );
 });
 

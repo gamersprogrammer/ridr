@@ -3,7 +3,9 @@ import {
   Bus, CheckCircle2, AlertTriangle, Coins, 
   PlusCircle, User, Phone, Search, Loader2,
   Clock, HelpCircle, Menu, RefreshCw,
-  Car
+  Car,
+  Calendar,
+  Star
 } from 'lucide-react';
 
 // Core Framework Layout Inclusions
@@ -18,6 +20,9 @@ import { SolanaTicketVerifier } from '@/features/admin/components/SolanaTicketVe
 import { useToastStore } from '@/store/useToastStore';
 import { useTransitStore } from '@/store/useTransitStore';
 import { auth } from '../lib/firebase';
+import { SlidersHorizontal, Trash2, ShieldAlert } from 'lucide-react';
+import { UserSettings } from '@/features/admin/components/UserSettings';
+
 
 // Data Structures Contracts
 interface RegisteredBus {
@@ -25,8 +30,11 @@ interface RegisteredBus {
   name: string;
   departureTime: string;
   availableSeats: number;
+  route: string;
   totalSeats: number;
   price: string;
+  deployedDate: string;
+  status?: 'Active' | 'Completed';
 }
 
 interface ManifestItem {
@@ -37,21 +45,35 @@ interface ManifestItem {
   seat: string;
   status: string;
   amount: string;
+  
+}
+interface ActiveFleetRegistryProps {
+  buses: RegisteredBus[];
+  onConfigBus?: (id: string) => void;
+  onRemoveBus?: (id: string) => void;
+  onCompleteBus?: (id: string) => void;
 }
 
 // ==========================================
 // 🚌 SUB-COMPONENT 1: ACTIVE FLEET REGISTRY
 // ==========================================
-const ActiveFleetRegistry: React.FC<{ buses: RegisteredBus[] }> = memo(({ buses }) => {
+export const ActiveFleetRegistry: React.FC<ActiveFleetRegistryProps> = memo(({ 
+  buses,
+  onConfigBus = (id: string) => console.log(`Configuring bus: ${id}`),
+  onRemoveBus = (id: string) => console.log(`Removing bus: ${id}`),
+  onCompleteBus = (id: string) => console.log(`Completing bus run: ${id}`)
+}) => {
+  const driverRatings = useTransitStore((state) => state.driverRatings);
+  
   if (buses.length === 0) {
     return (
-      <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none">
+      <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none bg-white">
         <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
-          <Car className="w-4 h-4 stroke-[2.5]" />
+          <Bus className="w-4 h-4 stroke-[2.5]" />
         </div>
-        <span className="block text-xs font-bold text-black">No Active Shuttle</span>
+        <span className="block text-xs font-bold text-black">No Active Shuttle Deployed</span>
         <p className="text-[11px] text-neutral-500 max-w-xs mt-1 leading-relaxed">
-         No vehicles are currently deployed for live tracking. Deploy a vehicle
+          No vehicles are currently deployed for live tracking. Use the deployment engine panel to launch an outbound coach.
         </p>
       </div>
     );
@@ -59,29 +81,145 @@ const ActiveFleetRegistry: React.FC<{ buses: RegisteredBus[] }> = memo(({ buses 
 
   return (
     <div className="space-y-3 text-left">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Grid wrapper supporting responsively structured card columns to match layout reference image */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {buses.map((bus) => {
           const isFull = bus.availableSeats === 0;
+
+          const currentScore = driverRatings[bus.id] || 5.0;
+          const isCompleted = bus.status === 'Completed';
+
+          let displayDate = "Recent Run";
+          if (bus.deployedDate) {
+            if (typeof bus.deployedDate === 'string') {
+              displayDate = bus.deployedDate;
+            } else if ((bus.deployedDate as any).seconds) {
+              // Handles native Firestore Timestamp conversions
+              const jsDate = new Date((bus.deployedDate as any).seconds * 1000);
+              displayDate = jsDate.toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+              });
+            }
+          }
+          
           return (
             <div 
               key={bus.id} 
-              className="bg-card-surface border border-neutral-200 rounded-2xl p-4 flex items-start gap-4 shadow-xs hover:shadow-md transition-all duration-200"
+              className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-md transition-all duration-200 flex flex-col justify-between"
             >
-              <div className={`p-3 rounded-xl shrink-0 ${isFull ? 'bg-neutral-100 text-neutral-400' : 'bg-brand-green/10 text-brand-green'}`}>
-                <Bus className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 min-w-0 flex-1">
-                <h4 className="font-bold text-sm text-neutral-900 truncate">{bus.name}</h4>
-                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-neutral-400" /> {bus.departureTime}
-                  </span>
-                  <span>•</span>
-                  <span className="text-neutral-800">{bus.price}</span>
+              {/* TOP CONTENT ZONE */}
+              <div className="p-5 flex flex-col items-center text-center relative pt-8">
+                
+                {/* Upper Right Control Actions Row (Matching layout structure image reference) */}
+                <div className="absolute top-3 right-4 flex items-center gap-1">
+                  
+                  {!isCompleted && (
+                    <button 
+                      onClick={() => onCompleteBus?.(bus.id)}
+                      type="button" 
+                      title="Mark run as complete"
+                      className="p-1.5 hover:bg-emerald-50 rounded-md text-neutral-400 hover:text-emerald-600 transition outline-none"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
+                  )}
+                  <button 
+                    onClick={() => onConfigBus(bus.id)}
+                    type="button" 
+                    className="p-1.5 hover:bg-neutral-100 rounded-md text-neutral-500 hover:text-neutral-600 transition"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                  </button>
+                  <button 
+                    onClick={() => onRemoveBus(bus.id)}
+                    type="button" 
+                    className="p-1.5 hover:bg-red-50 rounded-md text-neutral-500 hover:text-red-600 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md mt-1 border ${isFull ? 'bg-neutral-50 text-neutral-400 border-neutral-200' : 'bg-premium-white text-neutral-600 border-neutral-200'}`}>
-                  {isFull ? 'All Seats Allocated' : `${bus.availableSeats} / ${bus.totalSeats} seats open`}
-                </span>
+
+                {/* Main Isolated Hex/Circular Logo Slot */}
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center border mb-4 transition-transform duration-300 hover:scale-105 ${
+                  isFull 
+                    ? 'bg-neutral-50 border-neutral-200 text-neutral-400' 
+                    : 'bg-card-surface border-brand-green/20 text-neutral-500'
+                }`}>
+                  <Bus className="w-7 h-7 stroke-[1.75]" />
+                </div>
+
+                {/* Text Metadata Block */}
+                <div className="space-y-1 w-full px-2">
+                  <h4 className="font-bold text-sm text-neutral-900 truncate">{bus.name}</h4>
+                  <p className="text-[11px] text-neutral-500 font-medium truncate max-w-full">
+                    {bus.route || "Outbound Transit"}
+                  </p>
+                  <div className="flex items-center justify-center pt-2 select-none">
+                    <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 ${
+                      currentScore >= 4.0 ? 'text-brand-green border-none' : 'text-amber-700'
+                    }`}>
+                      <Star className="w-3 h-3 fill-current text-yellow-400" />
+                      <span>Score: {currentScore || 0} / 5.0</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-1 text-[10px] text-neutral-500 pt-0.5 select-none font-medium">
+                    <Calendar className="w-3 h-3 text-neutral-500 shrink-0" />
+                    <span>Deployed: {displayDate}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-1.5 pt-2 select-none">
+                    {/* 🟢 Status Flag Badge for Completed Runs */}
+                    {isCompleted ? (
+                      <div className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border bg-neutral-100 text-neutral-500 border-neutral-200">
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>Concluded</span>
+                      </div>
+                    ) : null}
+
+                    {/* Performance Rating Score Badge */}
+  
+                  </div>
+
+              {/* THREE-COLUMN BORDERED METADATA FOOTER ROW */}
+              <div className="grid grid-cols-3 border-t border-neutral-100 bg-neutral-50/50 text-center text-[10px] font-bold text-neutral-400 select-none divide-x divide-neutral-100">
+                
+                {/* Left Segment: Clock */}
+                <div className="py-3 px-1 flex flex-col items-center justify-center gap-0.5">
+                  <span className="uppercase tracking-wide font-semibold text-[9px] text-neutral-500">Departure</span>
+                  <span className="text-black flex items-center gap-1 font-mono font-semibold text-[11px]">
+                    <Clock className="w-3 h-3 text-neutral-500 shrink-0" />
+                    {bus.departureTime}
+                  </span>
+                </div>
+
+                {/* Center Segment: Price */}
+                <div className="py-3 px-1 flex flex-col items-center justify-center gap-0.5">
+                  <span className="uppercase tracking-wide font-semibold text-[9px] text-neutral-500">Base Fare</span>
+                  <span className="text-black text-[11px]">
+                    {bus.price}
+                  </span>
+                </div>
+
+                {/* Right Segment: Seats Status */}
+                <div className="py-3 px-1 flex flex-col items-center justify-center gap-0.5">
+                  <span className="uppercase tracking-wide font-semibold text-[9px] text-neutral-500">Allocation</span>
+                  <span className={`text-[10px] tracking-tight ${
+                    isCompleted 
+                      ? 'text-black font-medium' // 🟢 Muted gray for completed/archived runs
+                      : isFull 
+                      ? 'text-red-500'                  // 🟢 Bold red notice the moment a live bus fills up
+                      : 'text-[#146321]'                // 🟢 Fresh green for active open seats
+                  }`}>
+                    {isCompleted ? 'Archived' : isFull ? 'Full' : `${bus.availableSeats}/${bus.totalSeats} Open`}
+                  </span>
+                </div>
+
               </div>
             </div>
           );
@@ -90,6 +228,7 @@ const ActiveFleetRegistry: React.FC<{ buses: RegisteredBus[] }> = memo(({ buses 
     </div>
   );
 });
+
 ActiveFleetRegistry.displayName = 'ActiveFleetRegistry';
 
 // ==========================================
@@ -190,45 +329,61 @@ export const CentralDashboard: React.FC = () => {
   const fetchDashboardContext = useTransitStore((state) => state.fetchDashboardContext);
   const deployNewBus = useTransitStore((state) => state.deployNewBus);
   const togglePaymentStatus = useTransitStore((state) => state.togglePaymentStatus);
+  const listenToGlobalRatings = useTransitStore((state) => state.listenToGlobalRatings);
+  const completeBusRun = useTransitStore((state) => state.completeBusRun); // 🔥 THE LINK: Grabs your new dispatcher action
+
+  
 
   // Local UI Presentation States
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [isCreating, setIsCreating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [formData, setFormData] = useState({ name: '', departureTime: '', price: '₦1200' });
+  const [formData, setFormData] = useState({ name: '', route: 'Campus Terminal ➔ Douglas Market', departureTime: '', price: '₦1200' });
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const stats = useMemo(() => {
-    // A. Count verified bookings
-    const completed = manifestLedger.filter(item => item.status === 'Paid').length;
+  const completed = manifestLedger.filter(
+    (item) => item.status === 'Completed'
+  ).length;
 
-    // B. Count unverified/pending anomaly flags
-    const flagged = manifestLedger.filter(item => item.status === 'Pending').length;
+  const flagged = manifestLedger.filter((item) => item.status === 'Pending').length;
 
-    // C. Calculate system collections total from Paid fields
-    const revenueSum = manifestLedger
-      .filter(item => item.status === 'Paid')
-      .reduce((sum, item) => {
-        // Strip out currency formatting characters cleanly to isolate numeric values
-        const numericFare = parseInt(item.amount.replace(/[^0-9]/g, ''), 10) || 0;
-        return sum + numericFare;
-      }, 0);
+  // Handles the vehicle tracking safely right here
+  const runningFleet = activeBuses.filter((bus) => bus.status === 'Active').length;
 
-    return {
-      completedRuns: String(completed),
-      activeFleet: String(activeBuses.length),
-      flaggedTransactions: String(flagged),
-      grossRevenue: `₦${revenueSum.toLocaleString()}`
-    };
-  }, [manifestLedger, activeBuses]);
+  const revenueSum = manifestLedger
+    .filter((item) => item.status === 'Paid' || item.status === 'Completed')
+    .reduce((sum, item) => {
+      const fareString = item.amount || item.fare || "0";
+      const numericFare = parseInt(fareString.replace(/[^0-9]/g, ''), 10) || 0;
+      return sum + numericFare;
+    }, 0);
+
+  return {
+    completedRuns: String(completed),
+    activeFleet: String(runningFleet), 
+    flaggedTransactions: String(flagged),
+    grossRevenue: `₦${revenueSum.toLocaleString()}`
+  };
+}, [manifestLedger, activeBuses]);
+
+  useEffect(() => {
+  // Start listening to ratings globally
+  const unsubscribeRatings = listenToGlobalRatings();
+
+  // Turn off web-socket channel cleanly on dashboard teardown
+  return () => {
+    unsubscribeRatings();
+  };
+}, [listenToGlobalRatings]);
   
-  const MOCK_ROUTES = useMemo(() => [
-    { name: 'Ihiagwa Gate ➔ SEET Head', percentage: 60, volume: '124' },
-    { name: 'Bank Road ➔ SOSC Complex', percentage: 30, volume: '82' },
-    { name: 'FUTO Plaza ➔ Engineering Lab', percentage: 40, volume: '41' },
-    { name: 'Douglas ➔ Senate Building', percentage: 75, volume: '28' },
-  ], []);
+  // const MOCK_ROUTES = useMemo(() => [
+  //   { name: 'Ihiagwa Gate ➔ SEET Head', percentage: 60, volume: '124' },
+  //   { name: 'Bank Road ➔ SOSC Complex', percentage: 30, volume: '82' },
+  //   { name: 'FUTO Plaza ➔ Engineering Lab', percentage: 40, volume: '41' },
+  //   { name: 'Douglas ➔ Senate Building', percentage: 75, volume: '28' },
+  // ], []);
 
   // Real-time Dashboard Filtering 
   const filteredManifest = useMemo(() => {
@@ -256,18 +411,26 @@ export const CentralDashboard: React.FC = () => {
   // Deploy Shuttle Action Pipeline
   const handleCreateBus = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.departureTime.trim()) return;
+    if (!formData.name.trim() || !formData.departureTime.trim() || !formData.route.trim()) return;
     setIsCreating(true);
+
+    const formattedDeploymentDate = new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
 
     const token = await auth.currentUser?.getIdToken();
     if (token) {
       const success = await deployNewBus(token, {
         name: formData.name.trim(),
         departureTime: formData.departureTime.trim(),
-        price: formData.price
+        route: formData.route.trim(),
+        price: formData.price,
+        deployedDate: formattedDeploymentDate
       });
       if (success) {
-        setFormData({ name: '', departureTime: '', price: '₦1200' });
+        setFormData({ name: '', route: '',departureTime: '', price: '₦1200' });
         showToast("New vehicle option added to live tracking streams.", "success");
       } else {
         showToast("Failed to register shuttle.", "error");
@@ -275,6 +438,7 @@ export const CentralDashboard: React.FC = () => {
     }
     setIsCreating(false);
   };
+  
 
   // Toggle Manifest Check-In Status Action Pipeline
   const handleToggleStatus = async (bookingId: string) => {
@@ -340,16 +504,69 @@ export const CentralDashboard: React.FC = () => {
                   </div>
                   
                   <form onSubmit={handleCreateBus} className="space-y-4">
-                    <Input label="Shuttle Deployment Name" placeholder="e.g., Campus Coach 03 (Express Run)" icon={Bus} value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input label="Departure Clock" placeholder="e.g., 14:10" icon={Clock} value={formData.departureTime} onChange={e => setFormData({ ...formData, departureTime: e.target.value })} />
-                      <Input label="Seat Base Fare" value={formData.price} disabled className="!bg-neutral-100 !text-neutral-500 cursor-not-allowed font-bold" />
+                    {/* Shuttle Fleet Identifier Name */}
+                    <Input 
+                      label="Shuttle Deployment Name" 
+                      placeholder="e.g., Campus Coach 03 (Express Run)" 
+                      icon={Bus} 
+                      value={formData.name} 
+                      onChange={e => setFormData({ ...formData, name: e.target.value })} 
+                    />
+
+                    {/* Standardized Dropdown for RouteDistribution Analytics Tracking */}
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-base text-neutral-500 tracking-wider select-none">
+                        Outbound Destination Corridor
+                      </label>
+                      <div className="relative">
+                        <select
+                          value={formData.route}
+                          onChange={e => setFormData({ ...formData, route: e.target.value })}
+                          className="w-full bg-[#f9fafb] border border-neutral-200 rounded-xl px-3.5 py-2.5 text-xs text-neutral-800 font-base focus:border-[#146321] focus:bg-white outline-none appearance-none transition-all cursor-pointer shadow-2xs"
+                        >
+                          <option value="Campus Terminal ➔ Douglas Market">Douglas Market Hub</option>
+                          <option value="Campus Gate ➔ Owerri Control Post">Owerri Control Post</option>
+                          <option value="FUTO ➔ Ihiagwa / Bank Road">Ihiagwa Junction / Bank Road</option>
+                          <option value="Campus ➔ Nekede / Obinze Axis">Nekede / Obinze Axis</option>
+                        </select>
+                        
+                        {/* Subtle native select dropdown arrow indicator overlay */}
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-neutral-400">
+                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                          </svg>
+                        </div>
+                      </div>
                     </div>
-                    <Button type="submit" isLoading={isCreating} className="!w-full !bg-[#146321] !text-premium-white !rounded-xl text-xs font-bold">Deploy Vehicle Now</Button>
+
+                    {/* Metadata Matrix Grid Layout */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input 
+                        label="Departure Clock" 
+                        placeholder="e.g., 14:10" 
+                        icon={Clock} 
+                        value={formData.departureTime} 
+                        onChange={e => setFormData({ ...formData, departureTime: e.target.value })} 
+                      />
+                      <Input 
+                        label="Seat Base Fare" 
+                        value={formData.price} 
+                        disabled 
+                        className="!bg-neutral-100 !text-neutral-500 cursor-not-allowed font-bold" 
+                      />
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      isLoading={isCreating} 
+                      className="!w-full !bg-[#146321] !text-premium-white !rounded-xl text-xs font-bold"
+                    >
+                      Deploy Vehicle Now
+                    </Button>
                   </form>
                 </div>
                 <div className="xl:col-span-7 w-full">
-                  <RouteDistribution routes={MOCK_ROUTES} />
+                  <RouteDistribution />
                 </div>
               </div>
 
@@ -360,14 +577,27 @@ export const CentralDashboard: React.FC = () => {
           {currentTab === 'fleet' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <h1 className="text-2xl font-semibold text-black tracking-tight">Track Manager</h1>
-              <ActiveFleetRegistry buses={filteredBuses} />
+              <ActiveFleetRegistry 
+                buses={filteredBuses}  
+                onCompleteBus={async (id) => {
+                  const token = await auth.currentUser?.getIdToken();
+                  if (token) {
+                    const success = await completeBusRun(token, id);
+                    if (success) {
+                      showToast("Outbound corridor run marked as successfully complete.", "success");
+                    } else {
+                      showToast("Could not modify vehicle lifecycle state.", "error");
+                    }
+                  }
+                }}
+              />
             </div>
           )}
 
           {currentTab === 'payments' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <h1 className="text-2xl font-semibold text-black tracking-tight">Passenger Logs</h1>
-              <SolanaTicketVerifier />
+              {/* <SolanaTicketVerifier /> */}
               <PaymentLedger ledger={filteredManifest} onToggleStatus={handleToggleStatus} />
             </div>
           )}
@@ -377,6 +607,9 @@ export const CentralDashboard: React.FC = () => {
               <h1 className="text-2xl font-semibold text-neutral-900 tracking-tight">Messages</h1>
               <DriverChatRoom />
             </div>
+          )}
+          {currentTab === 'settings' && (
+            <UserSettings />
           )}
         </div>
       </div>

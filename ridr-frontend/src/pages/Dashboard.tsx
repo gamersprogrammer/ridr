@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/Input';
 // Zustand Store & Firebase Drivers
 import { useTransitStore } from '../store/useTransitStore'; 
 import { auth } from '../lib/firebase';
+import { PassengerRating } from '@/features/dashboard/components/PassengerRating';
 
 export const UserDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -37,6 +38,7 @@ export const UserDashboard: React.FC = () => {
   const isAuthenticated = useTransitStore((state) => state.isAuthenticated);
   const error = useTransitStore((state) => state.error);
   // const applyVoucherCode = useTransitStore((state) => state.applyVoucherCode);
+  const fetchDashboardContext = useTransitStore((state) => state.fetchDashboardContext);
 
   // 🟢 2. Fixed Voucher Submission Transaction Pipeline
   const handleVoucherValidation = async (pin: string) => {
@@ -175,10 +177,32 @@ export const UserDashboard: React.FC = () => {
              
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <div className="xl:col-span-8 w-full">
-                  {activeTicket ? (
-                    <ActiveTicketToken ticket={activeTicket} />
+                  {/* 🟢 Refactored Context Router Tree: Active Ticket vs. Immediate Review vs. Empty Queue states */}
+                    {activeTicket && (activeTicket.status === 'Active' || activeTicket.status === 'Scheduled' || activeTicket.status === 'Paid') ? (
+                  <ActiveTicketToken ticket={activeTicket} />
+                  ) :
+                  
+                  /* 🟢 CONDITION B: Ride just ended, awaiting passenger performance feedback loop */
+                  activeTicket && activeTicket.status === 'Completed' && !activeTicket.reviewed ? (
+                    <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 w-full">
+                      <PassengerRating 
+                        bookingId={activeTicket.id}
+                        driverId={activeTicket.driver_id}
+                        passengerName={profile?.fullName || "Student Rider"}
+                        onSuccess={async () => {
+                          // ⚡ Optimistic UI mutation: Immediately clear ticket state locally for instant transition
+                          useTransitStore.setState({ activeTicket: null });
+                          
+                          // Silently re-sync with FastAPI server database data in the background
+                          const token = await auth.currentUser?.getIdToken();
+                          if (token) await fetchDashboardContext(token);
+                        }}
+                      />
+                    </div>
                   ) : (
-                    <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none">
+                    
+                    /* 🟢 CONDITION C: Base Baseline - No operational ticket or trip is completely closed out */
+                    <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none bg-white">
                       <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
                         <Clock className="w-4 h-4 stroke-[2.5]" />
                       </div>
