@@ -2,6 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from utils.auth import get_current_user
 from firebase_admin import firestore
+from utils.email import EmailTemplates
+import random
+from datetime import datetime, timedelta
 
 router = APIRouter(prefix="/api/users", tags=["User Identity & Profiles"])
 
@@ -82,6 +85,28 @@ async def create_or_update_profile(payload: ProfilePayload, firebase_user: dict 
         db.collection("users").document(uid).set(user_data)
         
         print(f"PERMANENTLY STORED PROFILE: {user_data['fullName']} ({user_data['role']})")
+        
+        # =====================================================================
+        # 🟢 STANDALONE VERIFICATION OTP DISPATCH
+        # =====================================================================
+        try:
+            if email:
+                generated_otp = f"{random.randint(100000, 999999)}"
+                
+                # Cache the OTP code in its own isolated Firestore collection tracking layer
+                db.collection("verification_otps").document(email).set({
+                    "email": email,
+                    "otp": generated_otp,
+                    "expiresAt": (datetime.utcnow() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S"),
+                    "used": False
+                })
+                
+                # Deliver the OTP token passkey (outputs directly to terminal console logs)
+                EmailTemplates.send_verification_otp(email=email, otp=generated_otp)
+                
+        except Exception as email_err:
+            print(f"⚠️ Non-blocking verification email delivery anomaly: {str(email_err)}")
+        # =====================================================================
         
         # 🟢 Match structure so the frontend can intercept route changes instantly post-onboarding
         return {

@@ -6,6 +6,7 @@ import os
 import json
 import firebase_admin
 from firebase_admin import credentials, firestore
+from routers.auth_notifications import router as auth_notifications_router
 
 # Hydrate system configurations out of the private .env template wrapper
 load_dotenv()
@@ -82,6 +83,7 @@ app.include_router(payment.router)
 app.include_router(chat.router)
 app.include_router(users.router)
 app.include_router(rides.router)
+app.include_router(auth_notifications_router)
 
 @app.get("/")
 async def system_health_status():
