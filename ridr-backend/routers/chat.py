@@ -5,6 +5,7 @@ import os
 from datetime import datetime
 from utils.auth import get_current_user
 from firebase_admin import firestore
+from utils.email import EmailTemplates, send_transactional_email, compile_template
 
 # Unified Google Gen AI SDK
 from google import genai
@@ -62,7 +63,7 @@ async def get_all_messages(firebase_user: dict = Depends(get_current_user)):
 
 @router.post("/messages", response_model=Dict[str, Any])
 async def broadcast_message(payload: NewMessagePayload, firebase_user: dict = Depends(get_current_user)):
-    """REST Fallback: Appends a text string directly to Firestore."""
+    """REST Fallback: Appends a text string directly to Firestore and alerts drivers if sent by an Admin."""
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="Message body cannot be empty.")
     
@@ -74,15 +75,52 @@ async def broadcast_message(payload: NewMessagePayload, firebase_user: dict = De
         user_doc = db.collection("users").document(uid).get()
         user_data = user_doc.to_dict() if user_doc.exists else {}
         
+        sender_role = user_data.get("role", "passenger")
+        display_role = "Active Driver" if sender_role == "driver" else "Admin Console"
+        sender_name = user_data.get("fullName", "Console Operator")
+        
         msg_data = {
             "senderUid": uid,
-            "senderName": user_data.get("fullName", "Console Operator"),
-            "senderRole": "Active Driver" if user_data.get("role") == "driver" else "Admin Console",
+            "senderName": sender_name,
+            "senderRole": display_role,
             "text": payload.text.strip(),
             "createdAt": firestore.firestore.SERVER_TIMESTAMP
         }
         
         doc_ref = db.collection("chat_messages").add(msg_data)
+        
+        # =====================================================================
+        # 🟢 TRANSACTION EMAIL TRIGGER: Driver Alert on Admin/Passenger Dispatch Messages
+        # =====================================================================
+        if sender_role != "driver":
+            try:
+                # Retrieve all drivers with an active email address parameter
+                drivers_query = db.collection("users").where("role", "==", "driver").stream()
+                driver_emails = [
+                    d.to_dict().get("email") for d in drivers_query if d.to_dict().get("email")
+                ]
+                
+                if driver_emails:
+                    email_html = f"""
+                    <h2 style="margin-top:0; font-size:18px; font-weight:700; color:#0f172a;">New Message on Console Channel</h2>
+                    <p>Attention Driver, an administrative update or urgent notice has been posted to the unified channel feed:</p>
+                    <div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin:20px 0; font-size:13px; font-style:italic; color:#334155;">
+                        <strong>{sender_name} ({display_role}):</strong> "{payload.text.strip()}"
+                    </div>
+                    <p>Please review the notification log terminal once your shuttle is safely parked at a terminal gate cluster.</p>
+                    """
+                    
+                    # Distribute notice to all driver emails found across collection nodes
+                    for email in driver_emails:
+                        send_transactional_email(
+                            to_email=email,
+                            subject=f"⚠️ New Dispatch Notice from {sender_name}",
+                            body_html=compile_template(email_html)
+                        )
+            except Exception as mail_err:
+                print(f"⚠️ Non-blocking driver chat alert notification exception: {str(mail_err)}")
+        # =====================================================================
+
         return {"success": True, "id": doc_ref[1].id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database transmission breakdown: {str(e)}")

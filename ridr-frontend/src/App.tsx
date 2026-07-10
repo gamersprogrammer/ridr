@@ -15,6 +15,7 @@ import { Toast } from '@/components/ui/Toast';
 // Components & Global Store Elements
 import { ProfileCreationModal } from '@/features/auth/components/ProfileCreationModal';
 import { useTransitStore } from './store/useTransitStore';
+import { OtpVerificationModal } from './layouts/OtpVerificationModal';
 
 // 🟢 Protects internal dashboard workspaces based on backend layout directives
 const ProtectedRoute = ({ children, isDriverPage = false }: { children: React.ReactElement; isDriverPage?: boolean }) => {
@@ -131,6 +132,9 @@ const router = createBrowserRouter([
 export const App: React.FC = () => {
   const { authReady, isAuthenticated, isProfileIncomplete, initAuthListener, fetchDashboardContext } = useTransitStore();
   const [firebaseToken, setFirebaseToken] = useState<string>('');
+  
+  // 🟢 2. State to control the visibility of the OTP process step
+  const [isOtpOpen, setIsOtpOpen] = useState<boolean>(false);
 
   // Fire the auth handshake listener exactly once when the entire browser tab boots up
   useEffect(() => {
@@ -144,11 +148,22 @@ export const App: React.FC = () => {
     }
   }, [isAuthenticated, isProfileIncomplete]);
 
+  // 🟢 3. Re-wired: Triggered immediately when profile submission hits a 200 OK success block
   const handleProfileFinalized = async () => {
     if (auth.currentUser) {
       const token = await auth.currentUser.getIdToken();
+      // Fetch the dashboard context so your database state hydrates behind the scenes
       await fetchDashboardContext(token);
+      
+      // Open the OTP Modal overlay immediately instead of reloading the viewport page
+      setIsOtpOpen(true);
     }
+  };
+
+  // 🟢 4. Triggered once the passenger enters the valid 6-digit code matching their inbox
+  const handleOtpVerifiedSuccess = () => {
+    // Everything is cleared! Safely force a complete cache refresh to route them to the dashboard 
+    window.location.reload();
   };
 
   if (!authReady) {
@@ -167,11 +182,20 @@ export const App: React.FC = () => {
       <RouterProvider router={router} />
       <Toast />
 
+      {/* Profile Modal Layer */}
       <ProfileCreationModal
-        isOpen={isAuthenticated && isProfileIncomplete}
+        isOpen={isAuthenticated && isProfileIncomplete && !isOtpOpen} // 🟢 Modified: Closes automatically when OTP step activates
         idToken={firebaseToken}
         fullName={auth.currentUser?.displayName || ''}
         onProfileFinalized={handleProfileFinalized}
+      />
+
+      {/* 🟢 5. Injected OTP Modal Layer */}
+      <OtpVerificationModal
+        isOpen={isOtpOpen}
+        onClose={() => setIsOtpOpen(false)} // Allows them to close it and review their dashboard freely
+        userEmail={auth.currentUser?.email || 'passenger@futo.edu.ng'}
+        onVerificationSuccess={handleOtpVerifiedSuccess}
       />
     </>
   );

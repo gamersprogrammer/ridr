@@ -5,6 +5,7 @@ from typing import Dict, Any
 import random
 from utils.auth import get_current_user
 from firebase_admin import firestore
+from utils.email import EmailTemplates
 
 router = APIRouter(prefix="/api/rides", tags=["Ride Booking & Fleet Operations"])
 
@@ -74,6 +75,20 @@ async def process_ride_booking(payload: BookingPayload, firebase_user: dict = De
             fare_numeric = int(''.join(filter(str.isdigit, payload.fare)))
             new_balance = max(0, current_balance - fare_numeric)
             user_ref.update({"balance": new_balance})
+            
+        # 🟢 TRANSACTION EMAIL MATRIX TRIGGER A: Passenger Receipt Pass
+        try:
+            passenger_email = firebase_user.get("email")
+            if passenger_email:
+                EmailTemplates.send_ride_booked_passenger(
+                    email=passenger_email,
+                    ticket_id=ticket_serial,
+                    bus_name=payload.busName,
+                    seat=payload.seatId.upper(),
+                    fare=payload.fare
+                )
+        except Exception as email_err:
+            print(f"⚠️ Non-blocking receipt email trace failure: {str(email_err)}")
             
         return {"success": True, "booking": booking_document}
     except Exception as e:
@@ -145,21 +160,17 @@ async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_r
     db = firestore.client()
     
     try:
-        # 1. Look up all active shuttles deployed by this specific driver
         buses_ref = db.collection("buses").where("driverUid", "==", driver_uid).stream()
         driver_bus_names = [doc.to_dict().get("name") for doc in buses_ref if doc.to_dict().get("name")]
         
-        # 🛡️ Defensive Guard: If the driver hasn't deployed any vehicles yet, 
-        # break early and return an empty ledger instead of querying blindly.
         if not driver_bus_names:
             return {"success": True, "manifest": []}
             
-        # 2. Query global bookings collection, filtering strictly for this driver's buses
-        # Firestore's 'in' operator supports up to 30 values, perfect for daily active route slots.
         bookings_ref = db.collection("bookings").where("busName", "in", driver_bus_names).stream()
         
         manifest_list = []
         user_cache: Dict[str, dict] = {}
+        total_bookings_count = 0
         
         for doc in bookings_ref:
             booking_data = doc.to_dict()
@@ -168,7 +179,8 @@ async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_r
             if not passenger_uid:
                 continue
                 
-            # In-memory optimization caching to minimize Firestore document hits
+            total_bookings_count += 1
+            
             if passenger_uid not in user_cache:
                 user_doc = db.collection("users").document(passenger_uid).get()
                 if user_doc.exists:
@@ -188,6 +200,20 @@ async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_r
                 "amount": booking_data.get("fare", "₦1200")
             })
             
+        # 🟢 TRANSACTION EMAIL MATRIX TRIGGER B: Cap Capacity Alert
+        # Fires notification if a driver's manifest reaches capacity baseline
+        if total_bookings_count >= 8:
+            try:
+                driver_email = driver_profile.get("email")
+                if driver_email:
+                    EmailTemplates.send_driver_manifest_notification(
+                        email=driver_email,
+                        bus_name=driver_bus_names[0] if driver_bus_names else "Your Shuttle Asset",
+                        total_bookings=total_bookings_count
+                    )
+            except Exception as d_email_err:
+                print(f"⚠️ Non-blocking driver alert failure: {str(d_email_err)}")
+            
         return {"success": True, "manifest": manifest_list}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Scoped manifest accounting sheet compile crash: {str(e)}")
@@ -204,7 +230,6 @@ async def toggle_passenger_verification(booking_id: str, driver_profile: dict = 
             raise HTTPException(status_code=404, detail="Target passenger booking reference not found.")
             
         current_status = booking_doc.to_dict().get("status", "Pending")
-        # Support fluid toggling back and forth across presentation checkpoints
         next_status = "Pending" if current_status in ["Paid", "Completed"] else "Paid"
         
         booking_ref.update({"status": next_status})
@@ -222,9 +247,7 @@ def complete_bus_run(bus_id: str, request: Request, current_user: dict = Depends
     as Completed to trigger their local review panels.
     """
     try:
-
         db = request.app.state.db
-        # 1. Locate and pull the target bus document reference from Firestore
         bus_ref = db.collection("buses").document(bus_id)
         bus_snap = bus_ref.get()
 
@@ -234,32 +257,24 @@ def complete_bus_run(bus_id: str, request: Request, current_user: dict = Depends
                 detail="Target vehicle registry node not found in active streams."
             )
 
-        # Update the bus document itself (either flag it completed, or delete if tracking disappears)
-        bus_ref.update({
-            "status": "Completed"
-            # If your app drops finished runs from active queries, you could use bus_ref.delete() instead
-        })
+        bus_ref.update({"status": "Completed"})
 
-        # =====================================================================
-        # 🟢 2. CRITICAL STEP: AUTOMATICALLY UPDATE PASSENGER TICKETS STATUS
-        # =====================================================================
-        # Query all active or scheduled bookings associated with this specific driver node
+        # Query all active or scheduled bookings associated with this vehicle track node
         bookings_ref = db.collection("bookings")
         active_bookings = (
             bookings_ref
             .where("driver_id", "==", bus_id)
-            .where("status", "in", ["Active", "Scheduled"])
+            .where("status", "in", ["Active", "Scheduled", "Paid"])
             .stream()
         )
 
-        # Use a Firestore batch to write all passenger updates atomically in one network trip
         batch = db.batch()
         count = 0
         
         for booking in active_bookings:
             batch.update(booking.reference, {
                 "status": "Completed",
-                "reviewed": False  # Crucial! Opens up our new PassengerRating card instantly
+                "reviewed": False  
             })
             count += 1
             
@@ -288,15 +303,11 @@ async def verify_passenger_ticket(ticket_id: str, current_user: dict = Depends(r
     try:
         db = firestore.client()
         
-        # 1. Search Firestore for a matching document identifier mapping node
-        # We query both by native document ID and your customized string 'id' field for safety
         booking_ref = db.collection("bookings").document(ticket_id).get()
-        
         booking_data = None
         if booking_ref.exists:
             booking_data = booking_ref.to_dict()
         else:
-            # Fallback scan lookup search by our random payload generated 'id' property field
             query_stream = db.collection("bookings").where("id", "==", ticket_id).limit(1).stream()
             for doc in query_stream:
                 booking_data = doc.to_dict()
