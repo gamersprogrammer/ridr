@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Car, Wallet, Clock, CheckCircle2, Search, User, Menu, Loader2, AlertCircle 
+  Car, Wallet, Clock, CheckCircle2, Search, User, Menu, Loader2, AlertCircle, 
+  Sparkles
 } from 'lucide-react';
 
 // Core Subcomponents Matrix
@@ -19,6 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { useTransitStore } from '../store/useTransitStore'; 
 import { auth } from '../lib/firebase';
 import { PassengerRating } from '@/features/dashboard/components/PassengerRating';
+import { AiPredictiveBooking } from '@/features/booking/components/AiPredictiveBooking';
 
 export const UserDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ export const UserDashboard: React.FC = () => {
   const [currentTab, setCurrentTab] = useState('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
 
   // 🟢 1. Consume clean, read-only reactive states from global context
   const profile = useTransitStore((state) => state.profile);
@@ -215,7 +218,16 @@ export const UserDashboard: React.FC = () => {
                 </div>
                 
                 <div className="xl:col-span-4 w-full">
-                  <WalletTopUp onApplyVoucher={handleVoucherValidation} />
+                  <Button
+                    type="button"
+                    onClick={() => setIsAiModalOpen(true)}
+                    variant="primary"
+                    className="flex items-center gap-1.5 border border-neutral-200 text-black font-base text-xs px-4 py-2.5 rounded-xl transition"
+                  >
+                    <Sparkles className="w-4 h-4 fill-brand-green/10 animate-pulse" />
+                    <span>AI Smart Booker</span>
+                  </Button>
+                  {/* <WalletTopUp onApplyVoucher={handleVoucherValidation} /> */}
                 </div>  
               </div>
 
@@ -293,6 +305,10 @@ export const UserDashboard: React.FC = () => {
 
         </div>
       </div>
+      <AiPredictiveBooking 
+        isOpen={isAiModalOpen} 
+        onClose={() => setIsAiModalOpen(false)} 
+      />
     </div>
   );
 };
