@@ -11,7 +11,7 @@ interface StatCardProps {
 
 export const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, trend, isPositive }) => {
   return (
-    <div className="bg-card-surface border border-neutral-200 rounded-2xl p-5 flex items-center justify-between text-left shadow-xs">
+    <div className="bg-card-surface border border-neutral-200 rounded-2xl p-5 flex items-center justify-between text-left shadow-soft">
       <div className="space-y-2 min-w-0">
         <span className="text-xs font-normal text-neutral-500 tracking-wider block truncate">
           {title}

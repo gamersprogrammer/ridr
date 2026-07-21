@@ -131,38 +131,26 @@ const router = createBrowserRouter([
 
 export const App: React.FC = () => {
   const { authReady, isAuthenticated, isProfileIncomplete, initAuthListener, fetchDashboardContext } = useTransitStore();
-  const [firebaseToken, setFirebaseToken] = useState<string>('');
   
-  // 🟢 2. State to control the visibility of the OTP process step
+  // State to control the visibility of the OTP process step
   const [isOtpOpen, setIsOtpOpen] = useState<boolean>(false);
 
-  // Fire the auth handshake listener exactly once when the entire browser tab boots up
+  // Fire the auth handshake listener once on application boot
   useEffect(() => {
     initAuthListener();
   }, [initAuthListener]);
 
-  // Resolve secure Firebase token context reactively when onboarding flags drop true
-  useEffect(() => {
-    if (isAuthenticated && isProfileIncomplete && auth.currentUser) {
-      auth.currentUser.getIdToken().then((token) => setFirebaseToken(token));
-    }
-  }, [isAuthenticated, isProfileIncomplete]);
-
-  // 🟢 3. Re-wired: Triggered immediately when profile submission hits a 200 OK success block
+  // 🟢 Triggered when profile submission succeeds (No Bearer token required)
   const handleProfileFinalized = async () => {
-    if (auth.currentUser) {
-      const token = await auth.currentUser.getIdToken();
-      // Fetch the dashboard context so your database state hydrates behind the scenes
-      await fetchDashboardContext(token);
-      
-      // Open the OTP Modal overlay immediately instead of reloading the viewport page
-      setIsOtpOpen(true);
-    }
+    // Hydrate the dashboard context via HttpOnly cookie
+    await fetchDashboardContext();
+    
+    // Open OTP Modal overlay
+    setIsOtpOpen(true);
   };
 
-  // 🟢 4. Triggered once the passenger enters the valid 6-digit code matching their inbox
+  // Triggered once the user enters a valid verification code
   const handleOtpVerifiedSuccess = () => {
-    // Everything is cleared! Safely force a complete cache refresh to route them to the dashboard 
     window.location.reload();
   };
 
@@ -184,21 +172,19 @@ export const App: React.FC = () => {
 
       {/* Profile Modal Layer */}
       <ProfileCreationModal
-        isOpen={isAuthenticated && isProfileIncomplete && !isOtpOpen} // 🟢 Modified: Closes automatically when OTP step activates
-        idToken={firebaseToken}
+        isOpen={isAuthenticated && isProfileIncomplete && !isOtpOpen}
         fullName={auth.currentUser?.displayName || ''}
         onProfileFinalized={handleProfileFinalized}
       />
 
-      {/* 🟢 5. Injected OTP Modal Layer */}
+      {/* OTP Verification Modal Layer */}
       <OtpVerificationModal
         isOpen={isOtpOpen}
-        onClose={() => setIsOtpOpen(false)} // Allows them to close it and review their dashboard freely
+        onClose={() => setIsOtpOpen(false)}
         userEmail={auth.currentUser?.email || 'passenger@futo.edu.ng'}
         onVerificationSuccess={handleOtpVerifiedSuccess}
       />
     </>
   );
 };
-
 export default App;

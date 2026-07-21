@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Dict, Any
+from typing import Dict, Any, Optional, List
 import random
 from utils.auth import get_current_user
 from firebase_admin import firestore
@@ -44,13 +44,39 @@ def require_driver_role(firebase_user: dict = Depends(get_current_user)) -> dict
 # ==========================================
 
 @router.post("/book")
-async def process_ride_booking(payload: BookingPayload, firebase_user: dict = Depends(get_current_user)):
-    """Saves an authenticated ride reservation directly inside Cloud Firestore."""
+async def process_ride_booking(
+    payload: BookingPayload, 
+    firebase_user: dict = Depends(get_current_user)
+):
     uid = firebase_user["uid"]
     db = firestore.client()
     
     ticket_serial = f"FUTO-{random.randint(1000, 9999)}-{payload.seatId.upper()}"
+    fare_numeric = float(''.join(filter(str.isdigit, payload.fare)) or 0)
     
+    user_ref = db.collection("users").document(uid)
+    user_doc = user_ref.get()
+    
+    if not user_doc.exists:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+        
+    user_data = user_doc.to_dict()
+    
+    # 1. Deduct Wallet Balance
+    raw_balance = user_data.get("walletBalance", 0)
+    current_balance = float(''.join(filter(str.isdigit, str(raw_balance))) or 0) if isinstance(raw_balance, str) else float(raw_balance)
+    
+    if current_balance < fare_numeric:
+        raise HTTPException(status_code=400, detail="Insufficient wallet balance. Please top up your wallet.")
+        
+    new_balance = current_balance - fare_numeric
+    
+    user_ref.update({
+        "walletBalance": new_balance,
+        "userWallet": f"₦{int(new_balance):,}"
+    })
+    
+    # 2. Save Booking Record
     booking_document = {
         "id": f"t-{random.randint(10000, 99999)}", 
         "uid": uid,
@@ -59,54 +85,93 @@ async def process_ride_booking(payload: BookingPayload, firebase_user: dict = De
         "busName": payload.busName,
         "seat": payload.seatId.upper(),
         "fare": payload.fare,
-        "status": "Paid", # Adjusted to 'Paid' to seamlessly synchronize with driver manifest views
+        "status": "Paid",
+        "paymentMethod": "wallet",
         "ticketId": ticket_serial,
         "driverPhone": "+234 803 111 2222",
         "time": datetime.utcnow().strftime("%H:%M")
     }
     
-    try:
-        db.collection("bookings").add(booking_document)
+    db.collection("bookings").add(booking_document)
         
-        user_ref = db.collection("users").document(uid)
-        user_doc = user_ref.get()
-        if user_doc.exists:
-            current_balance = user_doc.to_dict().get("balance", 2400)
-            fare_numeric = int(''.join(filter(str.isdigit, payload.fare)))
-            new_balance = max(0, current_balance - fare_numeric)
-            user_ref.update({"balance": new_balance})
-            
-        # 🟢 TRANSACTION EMAIL MATRIX TRIGGER A: Passenger Receipt Pass
+    # 3. Dispatch Email Receipt
+    passenger_email = firebase_user.get("email")
+    if passenger_email:
         try:
-            passenger_email = firebase_user.get("email")
-            if passenger_email:
-                EmailTemplates.send_ride_booked_passenger(
-                    email=passenger_email,
-                    ticket_id=ticket_serial,
-                    bus_name=payload.busName,
-                    seat=payload.seatId.upper(),
-                    fare=payload.fare
-                )
+            EmailTemplates.send_ride_booked_passenger(
+                email=passenger_email,
+                ticket_id=ticket_serial,
+                bus_name=payload.busName,
+                seat=payload.seatId.upper(),
+                fare=payload.fare
+            )
         except Exception as email_err:
-            print(f"⚠️ Non-blocking receipt email trace failure: {str(email_err)}")
-            
-        return {"success": True, "booking": booking_document}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database ledger write exception: {str(e)}")
-
+            print(f"⚠️ Non-blocking receipt email failure: {str(email_err)}")
+        
+    return {
+        "success": True, 
+        "booking": booking_document, 
+        "remaining_balance": f"₦{int(new_balance):,}"
+    }
 @router.get("/history")
-async def get_user_trip_history(firebase_user: dict = Depends(get_current_user)):
-    """Queries and filters historical transaction entries matching the caller's unique UID."""
+async def get_user_trip_history(
+    limit: int = Query(default=10, le=50, description="Number of entries to fetch per page"),
+    last_doc_id: Optional[str] = Query(default=None, description="The document ID of the last item from the previous page"),
+    firebase_user: dict = Depends(get_current_user)
+):
+    """
+    Queries historical transaction entries matching the caller's unique UID
+    using fast, cursor-based database backend pagination.
+    """
     uid = firebase_user["uid"]
     db = firestore.client()
     
     try:
-        bookings_ref = db.collection("bookings").where("uid", "==", uid).stream()
-        history_list = [doc.to_dict() for doc in bookings_ref]
-        return {"success": True, "trips": history_list}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to extract historical data vectors: {str(e)}")
+        # 1. Start building the query chain (Enforce descending order for timeline logs)
+        query = (
+            db.collection("bookings")
+            .where("uid", "==", uid)
+            .order_by("date", direction=firestore.Query.DESCENDING)
+        )
+        
+        # 2. 🟢 THE CURSOR SHIFT: If a tracking marker is provided, offset our read baseline
+        if last_doc_id:
+            prev_doc_ref = db.collection("bookings").document(last_doc_id).get()
+            if prev_doc_ref.exists:
+                query = query.start_after(prev_doc_ref)
+            else:
+                raise HTTPException(status_code=400, detail="Provided pagination marker token is invalid or has expired.")
 
+        # 3. Constrain the total fetch volume to our page size threshold
+        query = query.limit(limit)
+        
+        # 4. Execute stream execution
+        docs = query.stream()
+        
+        history_list = []
+        last_retrieved_id = None
+        
+        for doc in docs:
+            data = doc.to_dict()
+            # Inject the document reference metadata so the frontend can display it or pass it back
+            data["id"] = doc.id 
+            history_list.append(data)
+            last_retrieved_id = doc.id  # Continually track the absolute end point coordinate
+
+        return {
+            "success": True, 
+            "trips": history_list,
+            # Hand this token down to the client so it can pass it back as 'last_doc_id' for page 2
+            "next_cursor": last_retrieved_id if len(history_list) == limit else None
+        }
+        
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Failed to extract historical data vectors across paginated thresholds: {str(e)}"
+        )   
 # ==========================================
 # 🟢 NEW DRIVER & CONSOLE FLEET ENDPOINTS
 # ==========================================
@@ -154,32 +219,57 @@ async def deploy_new_bus(payload: DeployBusPayload, driver_profile: dict = Depen
         raise HTTPException(status_code=500, detail=f"Fleet allocation insertion error: {str(e)}")
 
 @router.get("/manifest", response_model=Dict[str, Any])
-async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_role)):
-    """Compiles a secure manifest log ledger containing ONLY bookings for this driver's buses."""
+async def get_passenger_manifest(
+    limit: int = Query(default=10, le=50, description="Max passengers to fetch per page"),
+    last_doc_id: Optional[str] = Query(default=None, description="The document ID marker from the previous page"),
+    driver_profile: dict = Depends(require_driver_role)
+):
+    """
+    Compiles a secure manifest log ledger containing ONLY bookings for this driver's buses
+    using server-side cursor backend pagination and rapid in-memory key sorting.
+    """
     driver_uid = driver_profile["uid"]
     db = firestore.client()
     
     try:
+        # 1. Gather all active bus names assigned to this driver
         buses_ref = db.collection("buses").where("driverUid", "==", driver_uid).stream()
         driver_bus_names = [doc.to_dict().get("name") for doc in buses_ref if doc.to_dict().get("name")]
         
         if not driver_bus_names:
-            return {"success": True, "manifest": []}
+            return {"success": True, "manifest": [], "next_cursor": None}
             
-        bookings_ref = db.collection("bookings").where("busName", "in", driver_bus_names).stream()
+        # 2. Build the structural query chain for the user's booking roster
+        # Removed the explicit .order_by() constraint to bypass Firestore query parsing boundaries
+        bookings_query = (
+            db.collection("bookings")
+            .where("busName", "in", driver_bus_names)
+        )
+        
+        # 3. Apply cursor position token if moving to page 2+
+        if last_doc_id:
+            prev_doc_ref = db.collection("bookings").document(last_doc_id).get()
+            if prev_doc_ref.exists:
+                bookings_query = bookings_query.start_after(prev_doc_ref)
+            else:
+                raise HTTPException(status_code=400, detail="Provided manifest pagination marker is invalid.")
+                
+        # 4. Enforce page limit boundaries and fire the stream query
+        bookings_query = bookings_query.limit(limit)
+        bookings_ref = bookings_query.stream()
         
         manifest_list = []
         user_cache: Dict[str, dict] = {}
-        total_bookings_count = 0
+        last_retrieved_id = None
         
+        # 5. Extract user profiles and hydrate the manifest array
         for doc in bookings_ref:
             booking_data = doc.to_dict()
             passenger_uid = booking_data.get("uid")
+            last_retrieved_id = doc.id
             
             if not passenger_uid:
                 continue
-                
-            total_bookings_count += 1
             
             if passenger_uid not in user_cache:
                 user_doc = db.collection("users").document(passenger_uid).get()
@@ -199,9 +289,13 @@ async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_r
                 "status": booking_data.get("status", "Pending"),
                 "amount": booking_data.get("fare", "₦1200")
             })
-            
-        # 🟢 TRANSACTION EMAIL MATRIX TRIGGER B: Cap Capacity Alert
-        # Fires notification if a driver's manifest reaches capacity baseline
+
+        # 6. Sort the hydrated data vectors directly in memory by seat names safely
+        manifest_list.sort(key=lambda x: str(x["seat"]).lower())
+
+        # 7. TRANSACTION EMAIL TRIGGER
+        # Keep capacity alert alive by pulling total active entries for notification metrics
+        total_bookings_count = len(manifest_list)
         if total_bookings_count >= 8:
             try:
                 driver_email = driver_profile.get("email")
@@ -212,12 +306,21 @@ async def get_passenger_manifest(driver_profile: dict = Depends(require_driver_r
                         total_bookings=total_bookings_count
                     )
             except Exception as d_email_err:
-                print(f"⚠️ Non-blocking driver alert failure: {str(d_email_err)}")
+                print(f"Non-blocking driver alert failure: {str(d_email_err)}")
             
-        return {"success": True, "manifest": manifest_list}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Scoped manifest accounting sheet compile crash: {str(e)}")
+        return {
+            "success": True, 
+            "manifest": manifest_list,
+            "next_cursor": last_retrieved_id if len(manifest_list) == limit else None
+        }
         
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Scoped manifest accounting sheet compile crash across paginated rows: {str(e)}"
+        )
 @router.patch("/manifest/{booking_id}/toggle", response_model=Dict[str, Any])
 async def toggle_passenger_verification(booking_id: str, driver_profile: dict = Depends(require_driver_role)):
     """Mutates a passenger's check-in confirmation status to manage seat boarding operations."""

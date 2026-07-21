@@ -21,6 +21,7 @@ import { useTransitStore } from '../store/useTransitStore';
 import { auth } from '../lib/firebase';
 import { PassengerRating } from '@/features/dashboard/components/PassengerRating';
 import { AiPredictiveBooking } from '@/features/booking/components/AiPredictiveBooking';
+import { PaystackMockModal } from '@/layouts/PaystackMockModal';
 
 export const UserDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -30,10 +31,26 @@ export const UserDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [topUpAmount, setTopUpAmount] = useState<string>('2000');
+  const [isPaystackMockOpen, setIsPaystackMockOpen] = useState(false);
+
+  const handleNextPage = () => {
+    // Your logic to load next cursor page
+    setCurrentPage((prev) => prev + 1);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
 
   // 🟢 1. Consume clean, read-only reactive states from global context
   const profile = useTransitStore((state) => state.profile);
   const userWallet = useTransitStore((state) => state.userWallet);
+  const setUserWallet = useTransitStore((state) => state.setUserWallet);
   const completedRuns = useTransitStore((state) => state.completedRuns);
   const activeTicket = useTransitStore((state) => state.activeTicket);
   const tripHistory = useTransitStore((state) => state.tripHistory);
@@ -45,20 +62,37 @@ export const UserDashboard: React.FC = () => {
 
   // 🟢 2. Fixed Voucher Submission Transaction Pipeline
   const handleVoucherValidation = async (pin: string) => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return;
-    try {
-      const idToken = await currentUser.getIdToken();
-      // await applyVoucherCode(idToken, pin);
-    } catch (err) {
-      console.error("Voucher execution runtime failure:", err);
-    }
+    // const currentUser = auth.currentUser;
+    // if (!currentUser) return;
+    // try {
+    //   const idToken = await currentUser.getIdToken();
+    //   // await applyVoucherCode(idToken, pin);
+    // } catch (err) {
+    //   console.error("Voucher execution runtime failure:", err);
+    // }
   };
+  const handleSimulatedTopUpSuccess = (amountLoaded: number) => {
+  // Update local wallet numeric value
+  // Assuming userWallet is a formatted string like "₦5,000" or raw number
+  setUserWallet((prev) => { 
+    const rawNumber = typeof prev === 'number' 
+      ? prev 
+      : parseInt(String(prev).replace(/[^0-9]/g, '')) || 0;
+    
+    const newTotal = rawNumber + amountLoaded;
+    return `₦${newTotal.toLocaleString()}`;
+  });
+
+  // Reset topup amount & close modal
+  setTopUpAmount('');
+  setIsPaystackMockOpen(false);
+  alert(`Successfully credited ₦${amountLoaded.toLocaleString()} to your wallet!`);
+};
 
   // 🛡️ Guard A: Safe loading screen while global shell processes base layer tokens
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
         <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
           Verifying Campus Access Tokens...
@@ -70,10 +104,10 @@ export const UserDashboard: React.FC = () => {
   // 🛡️ Guard B: Hold layout until data profiles stream down from server layers
   if (isAuthenticated && !profile && !error) {
     return (
-      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
         <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
-          Streaming Store Context...
+          Loading...
         </span>
       </div>
     );
@@ -82,10 +116,10 @@ export const UserDashboard: React.FC = () => {
   // 🛡️ Guard C: Graceful network error boundary fallback layout
   if (error && !profile) {
     return (
-      <div className="min-h-screen bg-premium-white flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center p-4">
         <div className="max-w-sm text-center space-y-4">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h3 className="text-lg font-bold text-neutral-800">Pipeline Misalignment</h3>
+          <h3 className="text-lg font-bold text-neutral-800">Network Error</h3>
           <p className="text-xs text-neutral-500">{error}</p>
           <Button onClick={() => window.location.reload()} className="!bg-neutral-900 !text-white text-xs py-2 px-4 rounded-xl">
             Recalibrate Connection
@@ -95,7 +129,7 @@ export const UserDashboard: React.FC = () => {
     );
   }
   return (
-    <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex">
+    <div className="min-h-screen bg-light-background text-neutral-800 antialiased flex">
       
       {/* Structural Sidebar Navigation Elements */}
       <UserSidebar currentTab={currentTab} onTabChange={setCurrentTab} />
@@ -196,9 +230,8 @@ export const UserDashboard: React.FC = () => {
                           // ⚡ Optimistic UI mutation: Immediately clear ticket state locally for instant transition
                           useTransitStore.setState({ activeTicket: null });
                           
-                          // Silently re-sync with FastAPI server database data in the background
-                          const token = await auth.currentUser?.getIdToken();
-                          if (token) await fetchDashboardContext(token);
+                          // Silently re-sync with FastAPI server database data in the background (HttpOnly cookie authenticated)
+                          await fetchDashboardContext();
                         }}
                       />
                     </div>
@@ -206,10 +239,10 @@ export const UserDashboard: React.FC = () => {
                     
                     /* 🟢 CONDITION C: Base Baseline - No operational ticket or trip is completely closed out */
                     <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none bg-white">
-                      <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
+                      <div className="w-10 h-10 text-neutral-500 rounded-xl flex items-center justify-center mb-3">
                         <Clock className="w-4 h-4 stroke-[2.5]" />
                       </div>
-                      <span className="block text-xs font-bold text-black">No Active Shuttle Ticket</span>
+                      <span className="block text-xs font-medium text-black">No Active Shuttle Ticket</span>
                       <p className="text-[11px] text-neutral-500 max-w-xs mt-1 leading-relaxed">
                         You don't have any active reservations right now. Jump over to the booking tab to secure a seat.
                       </p>
@@ -232,10 +265,13 @@ export const UserDashboard: React.FC = () => {
               </div>
 
               {tripHistory.length > 0 ? (
-                <TripHistoryLedger trips={tripHistory} />
+                <TripHistoryLedger trips={tripHistory} currentPage={currentPage}
+                  hasMore={hasMore}
+                  onNextPage={handleNextPage}
+                  onPrevPage={handlePrevPage}/>
               ) : (
                 <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center flex flex-col items-center justify-center animate-in fade-in duration-200 select-none mt-8">
-                  <div className="w-12 h-12 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-2xl flex items-center justify-center mb-3">
+                  <div className="w-12 h-12 text-neutral-500 rounded-2xl flex items-center justify-center mb-3">
                     <Car className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-medium text-black">Your Journey Log is Empty</h4>
@@ -263,8 +299,13 @@ export const UserDashboard: React.FC = () => {
                 <h1 className="text-2xl font-semibold text-black tracking-tight">My Journeys</h1>
                 <p className="text-sm text-neutral-500 font-normal mt-0.5">Audit complete route matrices logs.</p>
               </div>
-                            {tripHistory.length > 0 ? (
-                <TripHistoryLedger trips={tripHistory} />
+              {tripHistory.length > 0 ? (
+                <TripHistoryLedger 
+                trips={tripHistory}
+                currentPage={currentPage}
+                hasMore={hasMore}
+                onNextPage={handleNextPage}
+                onPrevPage={handlePrevPage} />
               ) : (
                 <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-12 text-center flex flex-col items-center justify-center animate-in fade-in duration-200 select-none mt-8">
                   <div className="w-12 h-12 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-2xl flex items-center justify-center mb-3">
@@ -287,22 +328,59 @@ export const UserDashboard: React.FC = () => {
                 <p className="text-sm text-neutral-500 font-normal mt-0.5">Manage electronic transit points</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                <div className="md:col-span-6 w-full max-w-md bg-card-surface border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-xs">
+                <div className="md:col-span-6 w-full max-w-md bg-card-surface border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-xs bg-white">
                   <span className="text-xs font-normal text-neutral-500 tracking-wider block">Current Wallet Liquidity</span>
                   <span className="block text-3xl font-semibold text-black leading-none">{userWallet}</span>
                   <div className="h-px bg-neutral-100 my-2" />
-                  <Input label="Enter Load Amount (₦)" placeholder="e.g. 2000" type="number" className="!py-2.5" />
-                  <Button variant="primary" className="!w-full !bg-brand-green !text-premium-white !rounded-xl text-xs font-bold py-3">
+                  
+                  {/* Amount Input */}
+                  <Input 
+                    label="Enter Load Amount (₦)" 
+                    placeholder="e.g. 2000" 
+                    type="number" 
+                    value={topUpAmount}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTopUpAmount(e.target.value)}
+                    className="!py-2.5" 
+                  />
+                  
+                  {/* Quick Select Preset Buttons */}
+                  <div className="flex gap-2">
+                    {['1000', '2000', '5000'].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setTopUpAmount(amt)}
+                        className="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200/70 text-neutral-700 text-xs font-bold rounded-lg transition"
+                      >
+                        +₦{amt}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Button 
+                    variant="primary" 
+                    disabled={!topUpAmount || Number(topUpAmount) <= 0}
+                    onClick={() => setIsPaystackMockOpen(true)}
+                    className="!w-full !bg-brand-green !text-premium-white !rounded-xl text-xs font-bold py-3 disabled:opacity-50"
+                  >
                     Proceed to Payment Gateway
                   </Button>
                 </div>
+                
                 <div className="md:col-span-6 w-full">
                   <WalletTopUp onApplyVoucher={handleVoucherValidation} />
                 </div>
               </div>
+
+              {/* 🟢 PAYSTACK MOCK SANDBOX MODAL */}
+              <PaystackMockModal
+                isOpen={isPaystackMockOpen}
+                amount={topUpAmount}
+                onClose={() => setIsPaystackMockOpen(false)}
+                onSuccess={handleSimulatedTopUpSuccess}
+              />
             </div>
           )}
-
         </div>
       </div>
       <AiPredictiveBooking 

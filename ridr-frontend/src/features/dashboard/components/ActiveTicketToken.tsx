@@ -27,7 +27,7 @@ export const ActiveTicketToken: React.FC<ActiveTicketTokenProps> = memo(({ ticke
   return (
     <div className="space-y-3 text-left w-full">
       {ticket ? (
-        <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 bg-white shadow-xs">
+        <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 bg-white shadow-soft">
           <div className="md:col-span-8 p-6 space-y-6 flex flex-col justify-between">
             <div>
               <Badge variant="neutral">

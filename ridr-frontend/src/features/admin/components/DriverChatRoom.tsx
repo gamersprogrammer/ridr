@@ -9,6 +9,7 @@ import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, Timest
 import { db, auth } from '@/lib/firebase'; 
 import { useTransitStore } from '@/store/useTransitStore';
 import { useToastStore } from '@/store/useToastStore';
+import { apiFetch } from '@/lib/api';
 
 interface Message {
   id: string;
@@ -153,14 +154,11 @@ export const DriverChatRoom: React.FC = () => {
     setAiAnalysis(null);
 
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Security verification missing.");
-
-      const response = await fetch('/api/chat/analyze-logs', {
+      // 🟢 Uses apiFetch: carries HttpOnly session cookies & X-CSRF-Token headers automatically
+      const response = await apiFetch('/api/chat/analyze-logs', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         }
       });
 

@@ -5,4 +5,29 @@
   --color-brand-green: #146321;
   --color-premium-white: #fafafa;
   --color-card-surface: #ffffff;
+  --color-light-background: #f9fafb;
+  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+/* 🟢 Force html5-qrcode container to flat white background with dark text */
+#reader {
+  background-color: #ffffff !important;
+  color: #171717 !important;
+  border: 1px solid #e5e5e5 !important;
+}
+
+#reader * {
+  color: #171717 !important;
+}
+
+#reader button,
+#reader a {
+  color: #146321 !important; /* Matches brand green accent */
+  text-decoration: underline;
+}
+
+/* Fix SVG icon tinting inside the scanner box */
+#reader img, 
+#reader svg {
+  filter: none !important;
 }

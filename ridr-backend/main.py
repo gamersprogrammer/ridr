@@ -51,36 +51,28 @@ except Exception as e:
 
 app.state.db = firestore.client()
 
-# ==========================================
-# 🌐 DYNAMIC CORS PRODUCTION MATRIX Handshake
-# ==========================================
-# Allows clean handshakes with local Vite paths or your live Vercel testing nodes
 allowed_origins = [
     "http://localhost:5173", 
     "http://127.0.0.1:5173",
-    "ridr-test.vercel.app"
+    "https://ridr-test.vercel.app" # 🟢 Note: include protocol (https://) for web origins
 ]
 
 production_frontend = os.getenv("FRONTEND_URL")
 if production_frontend:
     allowed_origins.append(production_frontend)
-else:
-    # 💡 Fallback wildcard allows immediate public alpha-testing clearance 
-    # if you haven't provisioned your explicit Vercel domain yet.
-    if ENV == "production":
-        allowed_origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins, 
-    allow_credentials=True if "*" not in allowed_origins else False, # Strict cookie safety assertion
+    allow_credentials=True, # 🟢 ALWAYS True for HttpOnly cookie session support
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Include the modular workspace routing nodes
-from routers import payment, chat, users, rides
+from routers import payment, chat, users, rides, auth
 app.include_router(payment.router)
+app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(users.router)
 app.include_router(rides.router)

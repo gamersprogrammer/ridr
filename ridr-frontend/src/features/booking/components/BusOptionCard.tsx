@@ -32,7 +32,7 @@ export const BusOptionCard: React.FC<BusOptionCardProps> = memo(({ bus, isSelect
         text-left transition-all duration-200 select-none shadow-xs
         ${isSoldOut ? 'opacity-65 bg-neutral-50/50 cursor-not-allowed' : 'cursor-pointer'}
         ${isSelected 
-          ? 'border-brand-green ring-2 ring-brand-green/30 shadow-md scale-[1.01]' 
+          ? 'border-brand-green shadow-soft scale-[1.01]' 
           : 'border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm'
         }
       `}

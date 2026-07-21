@@ -20,7 +20,7 @@ export const UserSidebar: React.FC<UserSidebarProps> = memo(({ currentTab, onTab
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'booking', label: 'Book a Ride', icon: Car },
     { id: 'trips', label: 'My Trips', icon: Clock },
-    { id: 'wallet', label: 'Wallet Ledger', icon: Wallet },
+    { id: 'wallet', label: 'Wallet', icon: Wallet },
   ];
 
   // 🟢 2. Async sign-out handler block

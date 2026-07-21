@@ -3,10 +3,10 @@ import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useToastStore } from '@/store/useToastStore';
+import { apiFetch } from '@/lib/api'; // 🟢 Import central apiFetch wrapper
 
-// 🟢 1. Import your Firebase authentication drivers
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../../../lib/firebase'; // Ensure this path points directly to your initialization file
+import { auth } from '../../../lib/firebase';
 
 interface LoginFormProps {
   onSwitchToSignup: () => void;
@@ -16,11 +16,10 @@ interface LoginFormProps {
 export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToSignup, onSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState(''); // 🟢 State to capture and show auth failures fluidly
+  const [loginError, setLoginError] = useState('');
   const [loading, setLoading] = useState(false);
   const showToast = useToastStore.getState().showToast;
 
-  // 🟢 2. Updated Async Handler to drive full-stack verification loops
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -30,30 +29,39 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToSignup, onSucces
       // Step A: Exchange credentials with Firebase Auth service clusters
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
-      // Step B: Retrieve the secure JWT string to pass to FastAPI
+      // Step B: Retrieve short-lived ID token to exchange for HttpOnly session
       const idToken = await userCredential.user.getIdToken();
 
-      // Step C: Verify the identity profile status on your server
-      const response = await fetch('/api/users/me', {
-        method: 'GET',
+      // Step C: 🟢 Exchange ID token for HttpOnly session cookie on backend
+      const sessionResponse = await apiFetch('/api/auth/session/login', {
+        method: 'POST',
         headers: {
-          'Authorization': `Bearer ${idToken}` // Attaches secure bearer token header
-        }
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+
+      if (!sessionResponse.ok) {
+        throw new Error("Failed to establish secure session cookie.");
+      }
+
+      // Step D: 🟢 Verify identity profile status (No Bearer header needed — cookie sent automatically)
+      const response = await apiFetch('/api/users/me', {
+        method: 'GET',
       });
 
       if (!response.ok) {
         throw new Error("Profile verification engine rejected network request.");
       }
-      if (response.ok){
-        showToast("Login successful. Redirecting...", "success");
-      }
+
       const data = await response.json();
 
       if (data.profileIncomplete) {
         showToast("Account exists but profile records are incomplete. Please sign up again.", "error");
-        // setLoginError("Account exists but profile records are incomplete. Please sign up again.");
         return;
       }
+
+      showToast("Login successful. Redirecting...", "success");
 
       // 🚀 Execution success milestone triggered
       onSuccess();
@@ -61,20 +69,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToSignup, onSucces
     } catch (error: any) {
       console.error("Login engine trace fault:", error);
       
-      // Gracefully map user-facing cryptographic rejections
       if (
         error.code === 'auth/wrong-password' || 
         error.code === 'auth/user-not-found' || 
         error.code === 'auth/invalid-credential'
       ) {
         showToast('Invalid campus email address or password sequence.', 'error');
-        // setLoginError('Invalid campus email address or password sequence.');
       } else {
         showToast('An error occurred during login.', 'error');
-        // setLoginError(error.message || 'The transit network auth gateway rejected the request.');
       }
     } finally {
-      showToast("Login process completed.", "info");
       setLoading(false);
     }
   };
@@ -120,7 +124,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToSignup, onSucces
           required
         />
 
-        {/* 🟢 DYNAMIC LOGIN ERROR RENDER BOX */}
+        {/* Dynamic Login Error Render Box */}
         {loginError && (
           <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-red-900 animate-in fade-in duration-150">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
