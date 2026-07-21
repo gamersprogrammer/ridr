@@ -45,7 +45,7 @@ def send_transactional_email(to_email: str, subject: str, body_html: str):
     Requires ZERO external API accounts or subscription keys.
     """
     if not GMAIL_USER or not GMAIL_PASSWORD:
-        print(f"⚠️ Email driver missing credentials. Logged: To={to_email} | Sub={subject}")
+        print(f"Email driver missing credentials. Logged: To={to_email} | Sub={subject}")
         return False
 
     # 1. Build the MIME structured email message packet context
@@ -67,7 +67,7 @@ def send_transactional_email(to_email: str, subject: str, body_html: str):
         server.quit()
         return True
     except Exception as e:
-        print(f"❌ SMTP transmission failure stack trace: {str(e)}")
+        print(f"SMTP transmission failure stack trace: {str(e)}")
         return False
 
 def compile_template(inner_content: str) -> str:
@@ -101,15 +101,40 @@ class EmailTemplates:
         content = f"""
         <h2 style="margin-top:0; color:#146321; font-size:22px; font-weight:800;">Welcome Onboard, {name}!</h2>
         <p style="color:#334155; font-size:14px; line-height:1.6;">
-            Your institutional email address has been successfully verified, and your profile is now fully unlocked. 
+            Your email address has been successfully verified, and your profile is now fully unlocked. 
         </p>
         <div style="background-color:#f8fafc; border-left:4px solid #146321; padding:14px; margin:20px 0; border-radius:4px;">
             <p style="margin:0; font-size:13px; color:#475569; font-weight:500;">
-                🔒 Identity Verification Status: <strong>SUCCESSFULLY CLEARED</strong>
+                Identity Verification Status: <strong>SUCCESSFULLY CLEARED</strong>
             </p>
         </div>
         <p style="color:#334155; font-size:14px; line-height:1.6;">
             You can now instantly book available campus transit corridors, check real-time shuttle route vectors, or manage your digital transit wallet directly from your active dashboard workspace console.
         </p>
         """
-        return send_transactional_email(email, "🎉 Institutional Email Verified - Welcome to ridR!", compile_template(content))
+        return send_transactional_email(email, "Email Verified - Welcome to ridR!", compile_template(content))
+    
+    @staticmethod
+    def send_verification_nudge(email: str, name: str):
+        content = f"""
+        <h2 style="margin-top:0; color:#0f172a; font-size:20px; font-weight:800;">Verify Your Institutional Email</h2>
+        <p style="color:#334155; font-size:14px; line-height:1.6;">
+            Hi <strong>{name}</strong>,
+        </p>
+        <p style="color:#334155; font-size:14px; line-height:1.6;">
+            We noticed your account email is still unverified. To protect campus transit safety networks and ensure uninterrupted access to shuttle bookings, please verify your email address.
+        </p>
+        <div style="background-color:#f8fafc; border-left:4px solid #f59e0b; padding:14px; margin:20px 0; border-radius:4px;">
+            <p style="margin:0; font-size:13px; color:#475569; font-weight:500;">
+                Account Verification Status: <strong>PENDING ACTION</strong>
+            </p>
+        </div>
+        <p style="color:#334155; font-size:14px; line-height:1.6;">
+            Please log into your ridR dashboard console and complete the email verification process to secure your transit pass vectors.
+        </p>
+        """
+        return send_transactional_email(
+            email, 
+            "Action Required: Complete Your ridR Institutional Verification", 
+            compile_template(content)
+        )
