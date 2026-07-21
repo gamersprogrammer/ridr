@@ -1,11 +1,11 @@
-import React, { useState, memo, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, memo, useMemo, useEffect } from 'react';
 import { 
   Bus, CheckCircle2, AlertTriangle, Coins, 
-  PlusCircle, User, Phone, Search, Loader2,
+  PlusCircle, User, Phone, Search,
   Clock, HelpCircle, Menu, RefreshCw,
-  Car,
   Calendar,
-  Star
+  Star, ChevronLeft, ChevronRight,
+  QrCode
 } from 'lucide-react';
 
 // Core Framework Layout Inclusions
@@ -16,12 +16,13 @@ import { DriverChatRoom } from '@/features/admin/components/DriverChatRoom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input'; 
 import { MobileAdminSidebar } from '@/features/admin/components/MobileAdminSidebar';
-import { SolanaTicketVerifier } from '@/features/admin/components/SolanaTicketVerifier';
+// import { SolanaTicketVerifier } from '@/features/admin/components/SolanaTicketVerifier';
 import { useToastStore } from '@/store/useToastStore';
 import { useTransitStore } from '@/store/useTransitStore';
 import { auth } from '../lib/firebase';
-import { SlidersHorizontal, Trash2, ShieldAlert } from 'lucide-react';
+import { SlidersHorizontal, Trash2} from 'lucide-react';
 import { UserSettings } from '@/features/admin/components/UserSettings';
+import {QrTicketScanner} from '@/layouts/QrTicketScanner';
 
 
 // Data Structures Contracts
@@ -46,6 +47,16 @@ interface ManifestItem {
   status: string;
   amount: string;
   
+}
+
+interface PaymentLedgerProps {
+  ledger: ManifestItem[];
+  onToggleStatus: (id: string) => void;
+  // 🟢 New pagination control props
+  currentPage: number;
+  hasMore: boolean;
+  onNextPage: () => void;
+  onPrevPage: () => void;
 }
 interface ActiveFleetRegistryProps {
   buses: RegisteredBus[];
@@ -234,33 +245,40 @@ ActiveFleetRegistry.displayName = 'ActiveFleetRegistry';
 // ==========================================
 // 💳 SUB-COMPONENT 2: PAYMENTS LEDGER
 // ==========================================
-const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: string) => void }> = memo(({ ledger, onToggleStatus }) => {
+export const PaymentLedger: React.FC<PaymentLedgerProps> = memo(({ 
+  ledger, 
+  onToggleStatus,
+  currentPage = 1,
+  hasMore =  false,
+  onNextPage = () => {},
+  onPrevPage = () => {}
+}) => {
   if (ledger.length === 0) {
     return (
-    <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full justify-center animate-in fade-in duration-200 select-none">
-      <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
-        <Clock className="w-4 h-4 stroke-[2.5]" />
+      <div className="bg-card-surface border border-neutral-200 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[195px] h-full animate-in fade-in duration-200 select-none">
+        <div className="w-10 h-10 bg-neutral-50 border border-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center mb-3">
+          <Clock className="w-4 h-4 stroke-[2.5]" />
+        </div>
+        <span className="block text-xs font-bold text-black">No Active Shuttle Ticket</span>
+        <p className="text-[11px] text-neutral-500 max-w-xs mt-1 leading-relaxed">
+          You don't have any active payments. Wait your turn
+        </p>
       </div>
-      <span className="block text-xs font-bold text-black">No Active Shuttle Ticket</span>
-      <p className="text-[11px] text-neutral-500 max-w-xs mt-1 leading-relaxed">
-        You don't have any active payments. Wait your turn
-      </p>
-    </div>
     );
   }
 
   return (
-    <div className="space-y-3 text-left">
-      <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden shadow-xs">
+    <div className="space-y-3 text-left animate-in fade-in duration-150">
+      <div className="bg-card-surface border border-neutral-200 rounded-2xl overflow-hidden shadow-soft bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-500 tracking-wider select-none">
-                <th className="py-4 px-6 text-left uppercase text-[10px]">Passenger Identity</th>
-                <th className="py-4 px-6 text-left uppercase text-[10px]">Target Vehicle</th>
-                <th className="py-4 px-6 text-center uppercase text-[10px]">Seat Slot</th>
-                <th className="py-4 px-6 text-right uppercase text-[10px]">Fare Deduction</th>
-                <th className="py-4 px-6 text-center uppercase text-[10px]">Accounting Flag</th>
+              <tr className="bg-neutral-100 border-b border-neutral-200 font-medium text-black tracking-wider select-none">
+                <th className="py-4 px-6 text-left  text-[10px]">Passenger Identity</th>
+                <th className="py-4 px-6 text-left  text-[10px]">Target Vehicle</th>
+                <th className="py-4 px-6 text-center text-[10px]">Seat Slot</th>
+                <th className="py-4 px-6 text-right text-[10px]">Fare Deduction</th>
+                <th className="py-4 px-6 text-center text-[10px]">Accounting Flag</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 font-semibold text-neutral-700 bg-white">
@@ -271,19 +289,19 @@ const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: str
                     <td className="py-4 px-6">
                       <div className="flex flex-col min-w-[150px]">
                         <span className="font-bold text-neutral-800 flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-neutral-400 shrink-0" /> {row.name}
+                          <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" /> {row.name}
                         </span>
-                        <span className="text-[10px] text-neutral-400 font-medium mt-1 flex items-center gap-1.5">
-                          <Phone className="w-3 h-3 text-neutral-400 shrink-0" /> {row.phone}
+                        <span className="text-[10px] text-neutral-500 font-medium mt-1 flex items-center gap-1.5">
+                          <Phone className="w-3 h-3 text-neutral-500 shrink-0" /> {row.phone}
                         </span>
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <span className="text-neutral-600 rounded-md font-medium text-[12px] inline-block max-w-[180px] truncate">
+                      <span className="text-black rounded-md font-medium text-[12px] inline-block max-w-[180px] truncate">
                         {row.bus}
                       </span>
                     </td>
-                    <td className="py-4 px-6 text-center font-black text-[#146321] text-sm">
+                    <td className="py-4 px-6 text-center font-medium text-black text-sm">
                       {row.seat.toUpperCase()}
                     </td>
                     <td className="py-4 px-6 text-right font-bold text-neutral-800 text-sm">
@@ -293,9 +311,9 @@ const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: str
                       <button
                         type="button"
                         onClick={() => onToggleStatus(row.id)}
-                        className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all select-none outline-none flex items-center gap-1.5 mx-auto border ${
+                        className={`text-[12px] font-medium rounded-xl transition-all select-none outline-none flex items-center gap-1.5 mx-auto ${
                           isPaid 
-                            ? 'text-[#146321] bg-[#146321]/5 border-[#146321]/10' 
+                            ? 'text-[#146321]' 
                             : 'text-amber-700 bg-amber-50 border-amber-100 animate-pulse'
                         }`}
                       >
@@ -309,10 +327,38 @@ const PaymentLedger: React.FC<{ ledger: ManifestItem[]; onToggleStatus: (id: str
             </tbody>
           </table>
         </div>
+
+        {/* 🟢 PREMIUM PAGINATION BOTTOM UTILITY BAR */}
+        <div className="px-6 py-3.5 flex items-center justify-between select-none">
+          <span className="text-[11px] text-neutral-500 font-medium">
+            Page: <span className="font-bold text-neutral-800">{currentPage}</span>
+          </span>
+          
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onPrevPage}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 transition disabled:opacity-40 disabled:hover:bg-white focus:outline-none"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onNextPage}
+              disabled={!hasMore}
+              className="p-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 transition disabled:opacity-40 disabled:hover:bg-white focus:outline-none"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
   );
 });
+
 PaymentLedger.displayName = 'PaymentLedger';
 
 // ==========================================
@@ -330,8 +376,7 @@ export const CentralDashboard: React.FC = () => {
   const deployNewBus = useTransitStore((state) => state.deployNewBus);
   const togglePaymentStatus = useTransitStore((state) => state.togglePaymentStatus);
   const listenToGlobalRatings = useTransitStore((state) => state.listenToGlobalRatings);
-  const completeBusRun = useTransitStore((state) => state.completeBusRun); // 🔥 THE LINK: Grabs your new dispatcher action
-
+  const completeBusRun = useTransitStore((state) => state.completeBusRun); 
   
 
   // Local UI Presentation States
@@ -341,6 +386,19 @@ export const CentralDashboard: React.FC = () => {
   const [formData, setFormData] = useState({ name: '', route: 'Campus Terminal ➔ Douglas Market', departureTime: '', price: '₦1200' });
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+
+  const handleNextPage = () => {
+    setCurrentPage((prev) => prev + 1);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
 
   const stats = useMemo(() => {
   const completed = manifestLedger.filter(
@@ -403,8 +461,7 @@ export const CentralDashboard: React.FC = () => {
   // Handle Manual Refresh
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
-    const token = await auth.currentUser?.getIdToken();
-    if (token) await fetchDashboardContext(token);
+    await fetchDashboardContext();
     setIsRefreshing(false);
   };
 
@@ -415,42 +472,36 @@ export const CentralDashboard: React.FC = () => {
     setIsCreating(true);
 
     const formattedDeploymentDate = new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
 
-    const token = await auth.currentUser?.getIdToken();
-    if (token) {
-      const success = await deployNewBus(token, {
-        name: formData.name.trim(),
-        departureTime: formData.departureTime.trim(),
-        route: formData.route.trim(),
-        price: formData.price,
-        deployedDate: formattedDeploymentDate
-      });
-      if (success) {
-        setFormData({ name: '', route: '',departureTime: '', price: '₦1200' });
-        showToast("New vehicle option added to live tracking streams.", "success");
-      } else {
-        showToast("Failed to register shuttle.", "error");
-      }
+    const success = await deployNewBus({
+      name: formData.name.trim(),
+      departureTime: formData.departureTime.trim(),
+      route: formData.route.trim(),
+      price: formData.price,
+      deployedDate: formattedDeploymentDate
+    });
+
+    if (success) {
+      setFormData({ name: '', route: '', departureTime: '', price: '₦1200' });
+      showToast("New vehicle option added to live tracking streams.", "success");
+    } else {
+      showToast("Failed to register shuttle.", "error");
     }
     setIsCreating(false);
   };
-  
 
   // Toggle Manifest Check-In Status Action Pipeline
   const handleToggleStatus = async (bookingId: string) => {
-    const token = await auth.currentUser?.getIdToken();
-    if (token) {
-      const success = await togglePaymentStatus(token, bookingId);
-      if (!success) showToast("Error synchronizing verification update.", "error");
-    }
+    const success = await togglePaymentStatus(bookingId);
+    if (!success) showToast("Error synchronizing verification update.", "error");
   };
 
   return (
-    <div className="min-h-screen bg-premium-white text-neutral-800 antialiased flex">
+    <div className="min-h-screen bg-light-background text-black antialiased flex">
       <AdminSidebar currentTab={currentTab} onTabChange={setCurrentTab} />
       <MobileAdminSidebar currentTab={currentTab} onTabChange={setCurrentTab} isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
 
@@ -497,7 +548,7 @@ export const CentralDashboard: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                <div className="xl:col-span-5 bg-card-surface border border-neutral-200 rounded-2xl p-6 text-left space-y-5 bg-white shadow-xs">
+                <div className="xl:col-span-5 bg-card-surface border border-neutral-200 rounded-2xl p-6 text-left space-y-5 bg-white shadow-soft  ">
                   <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                     <PlusCircle className="w-5 h-5 text-neutral-500" />
                     <h3 className="font-medium text-sm text-black tracking-tight">Deploy New Fleet Shuttles</h3>
@@ -516,7 +567,7 @@ export const CentralDashboard: React.FC = () => {
                     {/* Standardized Dropdown for RouteDistribution Analytics Tracking */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-base text-neutral-500 tracking-wider select-none">
-                        Outbound Destination Corridor
+                        Destinations
                       </label>
                       <div className="relative">
                         <select
@@ -570,7 +621,11 @@ export const CentralDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <PaymentLedger ledger={filteredManifest} onToggleStatus={handleToggleStatus} />
+              <PaymentLedger ledger={filteredManifest} onToggleStatus={handleToggleStatus}
+                currentPage={currentPage}
+                hasMore={hasMore}
+                onNextPage={handleNextPage}
+                onPrevPage={handlePrevPage}/>
             </div>
           )}
 
@@ -580,25 +635,35 @@ export const CentralDashboard: React.FC = () => {
               <ActiveFleetRegistry 
                 buses={filteredBuses}  
                 onCompleteBus={async (id) => {
-                  const token = await auth.currentUser?.getIdToken();
-                  if (token) {
-                    const success = await completeBusRun(token, id);
-                    if (success) {
-                      showToast("Outbound corridor run marked as successfully complete.", "success");
-                    } else {
-                      showToast("Could not modify vehicle lifecycle state.", "error");
-                    }
+                  // 🟢 Passes the callback parameter 'id' directly to completeBusRun
+                  const success = await completeBusRun(id);
+                  if (success) {
+                    showToast("Outbound corridor run marked as successfully complete.", "success");
+                  } else {
+                    showToast("Could not modify vehicle lifecycle state.", "error");
                   }
                 }}
               />
             </div>
           )}
-
           {currentTab === 'payments' && (
             <div className="space-y-6 animate-in fade-in duration-200 text-left">
               <h1 className="text-2xl font-semibold text-black tracking-tight">Passenger Logs</h1>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setIsScannerOpen(true)}
+                className="w-full md:w-auto px-5 py-3 bg-[#146321] hover:bg-[#0f4d1a] font-semibold text-xs rounded-2xl transition flex items-center justify-center gap-2 active:scale-95 focus:outline-none"
+              >
+                <QrCode className="w-4 h-4 stroke-[2.5]" />
+                <span>Verify Passenger Ticket</span>
+              </Button>
               {/* <SolanaTicketVerifier /> */}
-              <PaymentLedger ledger={filteredManifest} onToggleStatus={handleToggleStatus} />
+              <PaymentLedger ledger={filteredManifest} onToggleStatus={handleToggleStatus}
+                currentPage={currentPage}
+                hasMore={hasMore}
+                onNextPage={handleNextPage}
+                onPrevPage={handlePrevPage}/>
             </div>
           )}
 
@@ -613,6 +678,10 @@ export const CentralDashboard: React.FC = () => {
           )}
         </div>
       </div>
+      <QrTicketScanner 
+        isOpen={isScannerOpen} 
+        onClose={() => setIsScannerOpen(false)} 
+      />
     </div>
   );
 };

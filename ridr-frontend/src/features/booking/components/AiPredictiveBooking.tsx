@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useToastStore } from '@/store/useToastStore';
 import { auth } from '@/lib/firebase'; 
 import { SeatGrid, CampusSeat } from './SeatGrid'; 
+import { apiFetch } from '@/lib/api';
 
 interface AiPredictiveBookingProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const AiPredictiveBooking: React.FC<AiPredictiveBookingProps> = ({ isOpen
   const [seatMatrix, setSeatMatrix] = useState<CampusSeat[]>([]);
   const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
 
-  const handleAiInference = async (overridePrompt?: string) => {
+ const handleAiInference = async (overridePrompt?: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) {
       showToast("Session missing. Please re-authenticate.", "error");
@@ -50,12 +51,11 @@ export const AiPredictiveBooking: React.FC<AiPredictiveBookingProps> = ({ isOpen
     const activePromptValue = overridePrompt !== undefined ? overridePrompt : prompt;
 
     try {
-      const idToken = await currentUser.getIdToken();
-      const response = await fetch('/api/ai/predict-ride', {
+      // 🟢 Uses apiFetch: carries HttpOnly session cookies & X-CSRF-Token headers automatically
+      const response = await apiFetch('/api/ai/predict-ride', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}` 
         },
         body: JSON.stringify({
           user_prompt: activePromptValue,
@@ -76,18 +76,17 @@ export const AiPredictiveBooking: React.FC<AiPredictiveBookingProps> = ({ isOpen
     }
   };
 
-  const executeInstantBooking = async () => {
+const executeInstantBooking = async () => {
     const currentUser = auth.currentUser;
     if (!prediction || !currentUser || !selectedSeatId) return;
     setLoading(true);
     
     try {
-      const idToken = await currentUser.getIdToken();
-      const response = await fetch('/api/rides/book', {
+      // 🟢 Uses apiFetch: automatically attaches HttpOnly session cookies & X-CSRF-Token headers
+      const response = await apiFetch('/api/rides/book', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}` 
         },
         body: JSON.stringify({
           busName: prediction.target_bus_name,

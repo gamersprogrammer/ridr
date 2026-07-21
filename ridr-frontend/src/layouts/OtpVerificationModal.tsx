@@ -23,17 +23,18 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   const [countdown, setCountdown] = useState<number>(60);
   const inputRefs = useRef<HTMLInputElement[]>([]);
 
-  // ⏱️ Countdown Timer for Resend Throttle Protection
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
+
     if (countdown > 0 && isOpen) {
-      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+      timer = setTimeout(() => {
+        setCountdown((prev) => prev - 1);
+       }, 1000);
     }
+
     return () => clearTimeout(timer);
   }, [countdown, isOpen]);
 
-  // ⌨️ Auto-Focus Progression Matrix 
-// ⌨️ Fixed Auto-Focus Progression Matrix
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const targetValue = e.target.value;
     // Sanitize down strictly to numerical values
@@ -159,7 +160,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
               ref={(el) => { if (el) inputRefs.current[idx] = el; }}
               onChange={(e) => handleChange(e, idx)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className="w-full aspect-square text-center text-lg font-black font-mono text-neutral-800 bg-neutral-50 border border-neutral-200 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 outline-none rounded-xl transition shadow-3xs"
+              className="w-full aspect-square text-center text-lg font-black font-mono text-neutral-800 bg-neutral-50 border border-neutral-200 focus:border-brand-green outline-none rounded-xl transition shadow-3xs"
             />
           ))}
         </div>

@@ -1,25 +1,23 @@
 import React, { useState } from 'react';
-import { Smartphone, GraduationCap, ShieldCheck, Loader2, UserCheck, Briefcase, User, Car } from 'lucide-react';
+import { Smartphone, GraduationCap, ShieldCheck, UserCheck, Briefcase, User, Car } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useToastStore } from '@/store/useToastStore';
+import { apiFetch } from '@/lib/api'; // 🟢 Centralized cookie-enabled fetch wrapper
 
 type UserRole = 'student' | 'lecturer' | 'staff' | 'driver';
 
 interface ProfileCreationModalProps {
   isOpen: boolean;
-  idToken: string;       // Cryptographically secure Firebase identity token
-  fullName: string;      // Passed from the initial SignupForm state frame
+  fullName: string;      
   onProfileFinalized: (userData: any) => void;
 }
 
 export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
   isOpen,
-  idToken,
   fullName: initialFullName,
   onProfileFinalized
 }) => {
-  // 🟢 Initialize local operational states matching your dashboard targets
   const [role, setRole] = useState<UserRole>('student');
   const [fullName, setFullName] = useState(initialFullName);
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -36,7 +34,6 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
     setError('');
     setLoading(true);
 
-    // Basic local validation check for Nigerian mobile lines format
     if (phoneNumber.trim().length < 11) {
       showToast('Please provide a valid contact phone number.', 'error');
       setLoading(false);
@@ -44,18 +41,17 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
     }
 
     try {
-      // 🚀 Push full structural dataset to FastAPI profile endpoints
-      const response = await fetch('/api/users/profile', {
+      // 🟢 Uses apiFetch: relies on HttpOnly session cookie & passes CSRF headers automatically
+      const response = await apiFetch('/api/users/profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}` // Clears the backend's HTTPBearer guard
         },
         body: JSON.stringify({
           fullName: fullName.trim(),
           phoneNumber: phoneNumber.trim(),
-          role: role, // 'student' | 'lecturer' | 'staff'
-          campusId: campusId.trim().toUpperCase() // e.g., 2021... or STF-...
+          role: role,
+          campusId: campusId.trim().toUpperCase()
         }),
       });
 
@@ -66,14 +62,13 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
 
       const data = await response.json();
       
-      // Pass the synchronized database user payload straight back up to clear the routing gate
+      showToast("Profile creation completed.", "success");
       onProfileFinalized(data.user);
 
     } catch (err: any) {
       console.error("Profile payload compilation failure:", err);
       showToast(err.message || "Failed to establish a live profile link with the server.", "error");
     } finally {
-      showToast("Profile creation completed.", "success");
       setLoading(false);
     }
   };
@@ -115,10 +110,10 @@ export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
                     type="button"
                     onClick={() => {
                       setRole(item.id as UserRole);
-                      setCampusId(''); // Clear value to reset placeholder context fluidly
+                      setCampusId('');
                       setError('');
                     }}
-                    className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-1 transition duration-150 ${
+                    className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition duration-150 ${
                       isSelected
                         ? 'border-[#146321] bg-[#146321]/5 text-[#146321] font-normal'
                         : 'border-neutral-100 text-neutral-400 bg-neutral-50 hover:border-neutral-200'

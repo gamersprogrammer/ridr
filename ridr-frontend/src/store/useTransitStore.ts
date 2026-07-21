@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { onAuthStateChanged } from 'firebase/auth';
-// 🟢 Injected: Imported 'db' along with collection/onSnapshot drivers for Firestore tracking
 import { collection, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase'; 
+import { apiFetch } from '../lib/api'; // 🟢 Centralized cookie-enabled fetch wrapper
 
 interface UserProfile {
   fullName: string;
@@ -22,7 +22,8 @@ interface TransitState {
   targetDashboard: string;
 
   // 🎫 Passenger Specific States
-  userWallet: string;
+  userWallet: string | number;
+  setUserWallet: (updater: (prev: any) => any) => void;
   completedRuns: string;
   activeTicket: any | null;
   tripHistory: any[];
@@ -31,25 +32,26 @@ interface TransitState {
   activeBuses: any[];
   manifestLedger: any[];
   
-  // 🟢 NEW: Global Ratings State parameters
+  // Global Ratings State
   driverRatings: Record<string, number>;
 
   // Global Dispatches
   initAuthListener: () => void;
-  fetchDashboardContext: (idToken: string) => Promise<void>;
+  fetchDashboardContext: () => Promise<void>;
   checkSessionTimeout: () => void;
+  logout: () => Promise<void>;
 
   // 🟢 Passenger Actions
-  executeRideBooking: (idToken: string, bookingPayload: any) => Promise<boolean>;
+  executeRideBooking: (bookingPayload: any) => Promise<boolean>;
 
-  // 🟢 Driver Actions Added to Store Context
-  deployNewBus: (idToken: string, busPayload: any) => Promise<boolean>;
-  togglePaymentStatus: (idToken: string, bookingId: string) => Promise<boolean>;
+  // 🟢 Driver Actions
+  deployNewBus: (busPayload: any) => Promise<boolean>;
+  togglePaymentStatus: (bookingId: string) => Promise<boolean>;
   
-  // 🟢 NEW: Global Live Ratings Subscription Trigger
+  // Global Live Ratings Subscription Trigger
   listenToGlobalRatings: () => () => void;
-  completeBusRun: (idToken: string, busId: string) => Promise<boolean>;
-  completePassengerTicket: (idToken: string, bookingId: string) => Promise<boolean>;  
+  completeBusRun: (busId: string) => Promise<boolean>;
+  completePassengerTicket: (bookingId: string) => Promise<boolean>;  
 }
 
 export const useTransitStore = create<TransitState>((set, get) => ({
@@ -63,6 +65,10 @@ export const useTransitStore = create<TransitState>((set, get) => ({
 
   // Passenger Defaults
   userWallet: '₦0',
+  setUserWallet: (updater: any) =>
+    set((state) => ({
+      userWallet: typeof updater === 'function' ? updater(state.userWallet) : updater,
+    })),
   completedRuns: '0',
   activeTicket: null,
   tripHistory: [],
@@ -71,7 +77,6 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   activeBuses: [],
   manifestLedger: [],
   
-  // 🟢 NEW: Initialized empty evaluation mapping dictionary
   driverRatings: {},
 
   // Initialize System Security Listener
@@ -82,8 +87,8 @@ export const useTransitStore = create<TransitState>((set, get) => ({
         
         if (get().isAuthenticated) {
           try {
-            const idToken = await user.getIdToken();
-            await get().fetchDashboardContext(idToken);
+            // 🟢 Hydrate context using active HttpOnly session cookie
+            await get().fetchDashboardContext();
           } catch (err: any) {
             set({ error: err.message });
           } finally {
@@ -99,16 +104,14 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     });
   },
 
-  // Session Activity Guard
+  // Session Activity Guard & Logout Dispatcher
   checkSessionTimeout: () => {
     const thirtyMinutes = 30 * 60 * 1000;
     const now = Date.now();
     const lastActive = localStorage.getItem('ridr_last_activity');
 
     if (lastActive && now - parseInt(lastActive, 10) > thirtyMinutes) {
-      localStorage.removeItem('ridr_last_activity');
-      auth.signOut();
-      set({ isAuthenticated: false, isProfileIncomplete: false, targetDashboard: '/userdashboard' });
+      get().logout();
       alert("Session expired due to 30 minutes of inactivity.");
     } else {
       localStorage.setItem('ridr_last_activity', String(now));
@@ -116,14 +119,27 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     }
   },
 
-  // Centralized Server Data Fetching Hydrator
-  fetchDashboardContext: async (idToken) => {
+  logout: async () => {
+    localStorage.removeItem('ridr_last_activity');
+    try {
+      await apiFetch('/api/auth/session/logout', { method: 'POST' });
+    } catch (err) {
+      console.error("Logout session error:", err);
+    } finally {
+      auth.signOut();
+      set({ 
+        profile: null, isAuthenticated: false, isProfileIncomplete: false, 
+        targetDashboard: '/userdashboard', activeBuses: [], manifestLedger: [] 
+      });
+    }
+  },
+
+  // Centralized Server Data Fetching Hydrator (No Bearer headers)
+  fetchDashboardContext: async () => {
     set({ isLoading: true, error: null });
     try {
-      // Step 1: Resolve User Identity Context (Critical Path)
-      const profileRes = await fetch('/api/users/me', { 
-        headers: { 'Authorization': `Bearer ${idToken}` } 
-      });
+      // Step 1: Resolve User Identity Context via HttpOnly Cookie
+      const profileRes = await apiFetch('/api/users/me');
 
       if (!profileRes.ok) throw new Error("Identity resolution system failure.");
       const profileData = await profileRes.json();
@@ -143,8 +159,8 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       // 🏎️ ROLE BRANCH A: User is a Driver - Fetch Active Fleet & Passenger Booking Manifest
       if (userRole === 'driver') {
         const [busesRes, manifestRes] = await Promise.all([
-          fetch('/api/rides/buses', { headers: { 'Authorization': `Bearer ${idToken}` } }),
-          fetch('/api/rides/manifest', { headers: { 'Authorization': `Bearer ${idToken}` } })
+          apiFetch('/api/rides/buses'),
+          apiFetch('/api/rides/manifest')
         ]);
 
         const busesData = busesRes.ok ? await busesRes.json() : { buses: [] };
@@ -161,9 +177,7 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       } 
       // 🎫 ROLE BRANCH B: User is a Passenger - Fetch Standard Trip Metrics
       else {
-        const historyRes = await fetch('/api/rides/history', { 
-          headers: { 'Authorization': `Bearer ${idToken}` } 
-        });
+        const historyRes = await apiFetch('/api/rides/history');
         
         const historyData = historyRes.ok ? await historyRes.json() : { trips: [] };
         const trips = historyData.trips || [];
@@ -186,16 +200,16 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   },
 
   // Passenger Booking Dispatch
-  executeRideBooking: async (idToken, bookingPayload) => {
+  executeRideBooking: async (bookingPayload) => {
     localStorage.setItem('ridr_last_activity', String(Date.now()));
     try {
-      const response = await fetch('/api/rides/book', {
+      const response = await apiFetch('/api/rides/book', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bookingPayload)
       });
       if (!response.ok) return false;
-      await get().fetchDashboardContext(idToken);
+      await get().fetchDashboardContext();
       return true;
     } catch {
       return false;
@@ -203,21 +217,17 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   },
 
   // 🟢 Driver Dispatch: Deploy Fleet Shuttle
-  deployNewBus: async (idToken, busPayload) => {
+  deployNewBus: async (busPayload) => {
     localStorage.setItem('ridr_last_activity', String(Date.now()));
     try {
-      const response = await fetch('/api/rides/buses', {
+      const response = await apiFetch('/api/rides/buses', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(busPayload)
       });
       if (!response.ok) return false;
       
-      // Silently refresh store metrics to show the new bus instantly
-      await get().fetchDashboardContext(idToken);
+      await get().fetchDashboardContext();
       return true;
     } catch {
       return false;
@@ -225,15 +235,13 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   },
 
   // 🟢 Driver Dispatch: Toggle Ticket Payment Manifest Flag
-  togglePaymentStatus: async (idToken, bookingId) => {
+  togglePaymentStatus: async (bookingId) => {
     try {
-      const response = await fetch(`/api/rides/manifest/${bookingId}/toggle`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${idToken}` }
+      const response = await apiFetch(`/api/rides/manifest/${bookingId}/toggle`, {
+        method: 'PATCH'
       });
       if (!response.ok) return false;
 
-      // Unpack updated status and map directly into active store arrays to avoid a heavy full-page re-fetch
       const data = await response.json();
       const currentManifest = get().manifestLedger;
       
@@ -247,44 +255,40 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       return false;
     }
   },
-  completeBusRun: async (idToken, busId) => {
-  try {
-    const response = await fetch(`/api/rides/buses/${busId}/complete`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${idToken}` }
-    });
-    if (!response.ok) return false;
-    
-    // Instantly hydrate dashboard datasets to clear the completed bus
-    await get().fetchDashboardContext(idToken);
-    return true;
-  } catch {
-    return false;
-  }
-},
 
-// 🎫 Action 2: Complete an individual passenger booking run (From UserDashboard)
-completePassengerTicket: async (idToken, bookingId) => {
-  try {
-    const response = await fetch(`/api/rides/manifest/${bookingId}/complete`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${idToken}` }
-    });
-    if (!response.ok) return false;
+  completeBusRun: async (busId) => {
+    try {
+      const response = await apiFetch(`/api/rides/buses/${busId}/complete`, {
+        method: 'POST'
+      });
+      if (!response.ok) return false;
+      
+      await get().fetchDashboardContext();
+      return true;
+    } catch {
+      return false;
+    }
+  },
 
-    // Instantly hydrate passenger metrics so state switches to rating loop view
-    await get().fetchDashboardContext(idToken);
-    return true;
-  } catch {
-    return false;
-  }
-},
+  // 🎫 Complete an individual passenger booking run
+  completePassengerTicket: async (bookingId) => {
+    try {
+      const response = await apiFetch(`/api/rides/manifest/${bookingId}/complete`, {
+        method: 'POST'
+      });
+      if (!response.ok) return false;
 
-  // 🟢 NEW: REAL-TIME GLOBAL RATINGS SNAPSHOT LISTENER
+      await get().fetchDashboardContext();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // 🟢 REAL-TIME GLOBAL RATINGS SNAPSHOT LISTENER
   listenToGlobalRatings: () => {
     const reviewsRef = collection(db, "reviews");
 
-    // Establishes a singular real-time bridge link channel for computing averages
     return onSnapshot(reviewsRef, (snapshot) => {
       const runningTotals: Record<string, { sum: number; count: number }> = {};
 
@@ -302,14 +306,12 @@ completePassengerTicket: async (idToken, bookingId) => {
         runningTotals[driverId].count += 1;
       });
 
-      // Calculate final rolling averages mapped to individual unique keys
       const finalAverages: Record<string, number> = {};
       Object.keys(runningTotals).forEach((driverId) => {
         const { sum, count } = runningTotals[driverId];
         finalAverages[driverId] = Number((sum / count).toFixed(1));
       });
 
-      // Atomic store mutation loop
       set({ driverRatings: finalAverages });
     }, (error) => {
       console.error("Global reviews real-time channel sync barrier:", error);

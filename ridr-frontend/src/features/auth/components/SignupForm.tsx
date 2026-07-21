@@ -2,17 +2,18 @@ import React, { useState } from 'react';
 import { Mail, Lock, User, GraduationCap, UserCheck, Briefcase, Globe, ShieldAlert, Car } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { apiFetch } from '@/lib/api'; // 🟢 Centralized cookie-enabled fetch wrapper
 
-// 🟢 1. Core Firebase Auth Driver Imports
+// Core Firebase Auth Driver Imports
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth } from '../../../lib/firebase'; // Adjust relative path depth to match your library root
+import { auth } from '../../../lib/firebase'; 
 
 type UserRole = 'student' | 'lecturer' | 'staff' | 'driver';
 type EmailType = 'school' | 'personal';
 
 interface SignupFormProps {
   onSwitchToLogin: () => void;
-  onSuccess: (idToken: string, fullName: string) => void;
+  onSuccess: (fullName: string) => void;
 }
 
 export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSuccess }) => {
@@ -30,7 +31,6 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
     setEmailError('');
   };
 
-  // 🟢 2. Live Core Firebase Account Generation Action Pipeline
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setEmailError('');
@@ -44,24 +44,36 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
     setLoading(true);
     
     try {
-      // Step A: Dispatch account creation token generation to Firebase Auth systems
+      // Step A: Create Firebase user account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
-      // Step B: Write the input Full Name to the native identity payload metadata lane
-      // This guarantees your backend can unpack their name via token keys seamlessly
+      // Step B: Set displayName on Firebase profile metadata
       await updateProfile(userCredential.user, {
         displayName: fullName.trim()
       });
 
-      // Clear layout and forward state management straight up to page level control routers
+      // Step C: Retrieve initial ID token to initiate session exchange
       const idToken = await userCredential.user.getIdToken();
 
-      onSuccess(idToken, fullName.trim());
+      // Step D: 🟢 Exchange ID token for secure HttpOnly session cookie
+      const sessionResponse = await apiFetch('/api/auth/session/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+
+      if (!sessionResponse.ok) {
+        throw new Error('Failed to establish secure session cookie.');
+      }
+
+      // 🚀 Notify parent layout of successful registration (No Bearer token passed!)
+      onSuccess(fullName.trim());
 
     } catch (error: any) {
       console.error("Firebase registration validation failure:", error);
       
-      // Armored client-side error status mapping matrix
       if (error.code === 'auth/email-already-in-use') {
         setEmailError('This email address is already registered to a network account.');
       } else if (error.code === 'auth/weak-password') {

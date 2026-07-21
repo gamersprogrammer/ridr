@@ -14,12 +14,19 @@ import {
 } from '@/features/booking';
 import { useToastStore } from '@/store/useToastStore';
 import { Loader2 } from 'lucide-react';
+import { VerificationAlertBanner } from '@/components/ui/VerificationAlertBanner';
+import { apiFetch } from '@/lib/api';
 
 interface BookARideProps {
   onBookingComplete?: () => void; 
+  userProfile?: {
+    createdAt: string;
+    emailVerified: boolean;
+    fullName?: string;
+    email?: string;
+  } | null;
 }
-
-export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
+export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete, userProfile = null }) => {
   const showToast = useToastStore.getState().showToast;
 
   // 🟢 1. Dynamic Live State Engines
@@ -37,9 +44,8 @@ export const BookARide: React.FC<BookARideProps> = ({ onBookingComplete }) => {
     phone: auth.currentUser?.phoneNumber || '08031112222',
   });
 
-  // 🟢 2. Pipeline Listener A: Stream Active Fleet Vehicles
-useEffect(() => {
-    // 🔥 THE FIX: Tell Firestore to ONLY send buses that are strictly marked as 'Active'
+  
+  useEffect(() => {    
     const busesQuery = query(
       collection(db, "buses"),
       where("status", "==", "Active")
@@ -130,21 +136,19 @@ useEffect(() => {
   };
 
   // Dispatch Authorized Seat Allocation Request to your FastAPI endpoint
-  const handleExecutePayment = async () => {
+const handleExecutePayment = async () => {
     if (!selectedSeatId || !selectedBus) return;
     setIsSubmitting(true);
 
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Session instance dropped. Please log back in.");
-      
-      const idToken = await currentUser.getIdToken();
 
-      const response = await fetch('/api/rides/book', {
+      // 🟢 Uses apiFetch: automatically transmits HttpOnly session cookies & attaches X-CSRF-Token
+      const response = await apiFetch('/api/rides/book', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           busName: selectedBus.name,
@@ -157,7 +161,7 @@ useEffect(() => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.detail || "Transaction matrix rejected by server.");
       }
       
@@ -187,8 +191,9 @@ useEffect(() => {
   }
 
   return (
-    <div className="bg-premium-white text-neutral-800 antialiased flex flex-col justify-between pb-12 w-full">
+    <div className="bg-light-background text-neutral-800 antialiased flex flex-col justify-between pb-12 w-full">
       <main className="flex-1 max-w-7xl mx-auto w-full py-5 px-4">
+        <VerificationAlertBanner profile={userProfile} />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Active Fleet View list Column */}
