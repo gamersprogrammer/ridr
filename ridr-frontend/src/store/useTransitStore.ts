@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase'; 
-import { apiFetch } from '../lib/api'; // 🟢 Centralized cookie-enabled fetch wrapper
+import { apiFetch } from '../lib/api';
 
 interface UserProfile {
   fullName: string;
@@ -38,7 +38,7 @@ interface TransitState {
   // Global Dispatches
   initAuthListener: () => void;
   fetchDashboardContext: () => Promise<void>;
-  checkSessionTimeout: () => void;
+  checkSessionTimeout: () => boolean;
   logout: () => Promise<void>;
 
   // 🟢 Passenger Actions
@@ -79,15 +79,15 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   
   driverRatings: {},
 
-  // Initialize System Security Listener
+  // 🟢 FIXED: Clean, deterministic auth listener
   initAuthListener: () => {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
-        get().checkSessionTimeout();
+        const isSessionValid = get().checkSessionTimeout();
         
-        if (get().isAuthenticated) {
+        if (isSessionValid) {
           try {
-            // 🟢 Hydrate context using active HttpOnly session cookie
+            // Hydrate context directly using the active HttpOnly session cookie
             await get().fetchDashboardContext();
           } catch (err: any) {
             set({ error: err.message });
@@ -97,14 +97,21 @@ export const useTransitStore = create<TransitState>((set, get) => ({
           return;
         }
       }
+
+      // Guest / Signed Out / Expired State reset
       set({ 
-        profile: null, isAuthenticated: false, isProfileIncomplete: false, 
-        targetDashboard: '/userdashboard', activeBuses: [], manifestLedger: [], authReady: true 
+        profile: null, 
+        isAuthenticated: false, 
+        isProfileIncomplete: false, 
+        targetDashboard: '/userdashboard', 
+        activeBuses: [], 
+        manifestLedger: [], 
+        authReady: true 
       });
     });
   },
 
-  // Session Activity Guard & Logout Dispatcher
+  // 🟢 FIXED: Pure boolean check without side-effecting set() prematurely
   checkSessionTimeout: () => {
     const thirtyMinutes = 30 * 60 * 1000;
     const now = Date.now();
@@ -113,10 +120,11 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     if (lastActive && now - parseInt(lastActive, 10) > thirtyMinutes) {
       get().logout();
       alert("Session expired due to 30 minutes of inactivity.");
-    } else {
-      localStorage.setItem('ridr_last_activity', String(now));
-      set({ isAuthenticated: true });
+      return false;
     }
+
+    localStorage.setItem('ridr_last_activity', String(now));
+    return true;
   },
 
   logout: async () => {
@@ -126,15 +134,19 @@ export const useTransitStore = create<TransitState>((set, get) => ({
     } catch (err) {
       console.error("Logout session error:", err);
     } finally {
-      auth.signOut();
+      await auth.signOut();
       set({ 
-        profile: null, isAuthenticated: false, isProfileIncomplete: false, 
-        targetDashboard: '/userdashboard', activeBuses: [], manifestLedger: [] 
+        profile: null, 
+        isAuthenticated: false, 
+        isProfileIncomplete: false, 
+        targetDashboard: '/userdashboard', 
+        activeBuses: [], 
+        manifestLedger: [] 
       });
     }
   },
 
-  // Centralized Server Data Fetching Hydrator (No Bearer headers)
+  // Centralized Server Data Fetching Hydrator
   fetchDashboardContext: async () => {
     set({ isLoading: true, error: null });
     try {
@@ -146,7 +158,9 @@ export const useTransitStore = create<TransitState>((set, get) => ({
 
       if (profileData.profileIncomplete) {
         set({
-          profile: null, isProfileIncomplete: true,
+          profile: null, 
+          isAuthenticated: true,
+          isProfileIncomplete: true,
           targetDashboard: profileData.navigationContext?.targetDashboard || '/userdashboard',
           isLoading: false
         });
@@ -156,7 +170,7 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       const userRole = profileData.user?.role;
       const targetDashboard = profileData.navigationContext?.targetDashboard || '/userdashboard';
 
-      // 🏎️ ROLE BRANCH A: User is a Driver - Fetch Active Fleet & Passenger Booking Manifest
+      // 🏎️ ROLE BRANCH A: User is a Driver
       if (userRole === 'driver') {
         const [busesRes, manifestRes] = await Promise.all([
           apiFetch('/api/rides/buses'),
@@ -168,6 +182,7 @@ export const useTransitStore = create<TransitState>((set, get) => ({
 
         set({
           profile: profileData.user,
+          isAuthenticated: true,
           isProfileIncomplete: false,
           targetDashboard,
           activeBuses: busesData.buses || [],
@@ -175,7 +190,7 @@ export const useTransitStore = create<TransitState>((set, get) => ({
           isLoading: false
         });
       } 
-      // 🎫 ROLE BRANCH B: User is a Passenger - Fetch Standard Trip Metrics
+      // 🎫 ROLE BRANCH B: User is a Passenger
       else {
         const historyRes = await apiFetch('/api/rides/history');
         
@@ -184,6 +199,7 @@ export const useTransitStore = create<TransitState>((set, get) => ({
 
         set({
           profile: profileData.user,
+          isAuthenticated: true,
           isProfileIncomplete: false,
           targetDashboard,
           userWallet: `₦${profileData.user?.balance ?? 0}`,
@@ -195,7 +211,12 @@ export const useTransitStore = create<TransitState>((set, get) => ({
       }
 
     } catch (err: any) {
-      set({ error: err.message, isLoading: false, profile: null });
+      set({ 
+        error: err.message, 
+        isLoading: false, 
+        profile: null, 
+        isAuthenticated: false 
+      });
     }
   },
 
