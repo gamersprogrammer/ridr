@@ -12,14 +12,15 @@ function getCookie(name: string): string | null {
 }
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
-  // 🟢 Prepend backend origin (e.g., http://localhost:8000) if relative path passed
+  // Prepend backend origin if relative path passed
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
 
   const headers = new Headers(options.headers || {});
 
   // Attach CSRF Token for state-changing requests
   if (options.method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method.toUpperCase())) {
-    const csrfToken = getCookie('csrf_token');
+    // 🟢 Checks cookie first, falls back to sessionStorage for cross-domain support
+    const csrfToken = getCookie('csrf_token') || sessionStorage.getItem('csrf_token');
     if (csrfToken) {
       headers.set('X-CSRF-Token', csrfToken);
     }
