@@ -10,16 +10,22 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 7  # 7 Days in seconds
 
 def set_session_cookies(response: Response, session_cookie: str) -> str:
     """Sets HttpOnly session cookie and readable CSRF token cookie."""
-    is_prod = os.getenv("ENVIRONMENT") == "production"
+    # 🟢 Check both ENVIRONMENT and ENV variable names
+    env_name = os.getenv("ENVIRONMENT") or os.getenv("ENV") or "development"
+    is_prod = env_name.lower() in ["production", "prod"]
     
+    # 🟢 CRITICAL: Cross-domain cookies (Vercel -> Render) MUST use samesite="none" and secure=True
+    samesite_policy = "none" if is_prod else "lax"
+    secure_policy = True if is_prod else False
+
     # 1. Secure HttpOnly Session Cookie
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=session_cookie,
         max_age=COOKIE_MAX_AGE,
         httponly=True,
-        secure=is_prod,
-        samesite="lax",
+        secure=secure_policy,
+        samesite=samesite_policy,
         path="/"
     )
     
@@ -30,16 +36,31 @@ def set_session_cookies(response: Response, session_cookie: str) -> str:
         value=csrf_token,
         max_age=COOKIE_MAX_AGE,
         httponly=False,
-        secure=is_prod,
-        samesite="lax",
+        secure=secure_policy,
+        samesite=samesite_policy,
         path="/"
     )
     return csrf_token
 
 def clear_session_cookies(response: Response):
     """Clears authentication and CSRF cookies on logout."""
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
-    response.delete_cookie(key=CSRF_COOKIE_NAME, path="/")
+    env_name = os.getenv("ENVIRONMENT") or os.getenv("ENV") or "development"
+    is_prod = env_name.lower() in ["production", "prod"]
+    samesite_policy = "none" if is_prod else "lax"
+    secure_policy = True if is_prod else False
+
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME, 
+        path="/", 
+        samesite=samesite_policy, 
+        secure=secure_policy
+    )
+    response.delete_cookie(
+        key=CSRF_COOKIE_NAME, 
+        path="/", 
+        samesite=samesite_policy, 
+        secure=secure_policy
+    )
 
 async def verify_csrf(request: Request):
     """Validates CSRF token header against cookie for state-changing HTTP methods."""
