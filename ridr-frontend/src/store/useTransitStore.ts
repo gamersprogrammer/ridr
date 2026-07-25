@@ -80,34 +80,50 @@ export const useTransitStore = create<TransitState>((set, get) => ({
   driverRatings: {},
 
   // 🟢 FIXED: Clean, deterministic auth listener
-  initAuthListener: () => {
+initAuthListener: () => {
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const isSessionValid = get().checkSessionTimeout();
-        
-        if (isSessionValid) {
+      const { authReady } = get();
+
+      // 🟢 Case A: Initial App Boot / Hard Page Refresh
+      if (!authReady) {
+        if (user && get().checkSessionTimeout()) {
           try {
-            // Hydrate context directly using the active HttpOnly session cookie
             await get().fetchDashboardContext();
           } catch (err: any) {
             set({ error: err.message });
-          } finally {
-            set({ authReady: true });
           }
-          return;
+        } else {
+          // Unauthenticated or expired session on app boot
+          set({
+            profile: null,
+            isAuthenticated: false,
+            isProfileIncomplete: false,
+            targetDashboard: '/userdashboard',
+            activeBuses: [],
+            manifestLedger: [],
+            activeTicket: null,
+          });
         }
+        set({ authReady: true });
+        return;
       }
 
-      // Guest / Signed Out / Expired State reset
-      set({ 
-        profile: null, 
-        isAuthenticated: false, 
-        isProfileIncomplete: false, 
-        targetDashboard: '/userdashboard', 
-        activeBuses: [], 
-        manifestLedger: [], 
-        authReady: true 
-      });
+      // 🟢 Case B: User manually signed out client-side after app boot
+      if (!user) {
+        set({ 
+          profile: null, 
+          isAuthenticated: false, 
+          isProfileIncomplete: false, 
+          targetDashboard: '/userdashboard', 
+          activeBuses: [], 
+          manifestLedger: [],
+          activeTicket: null,
+          userWallet: '₦0'
+        });
+      }
+
+      // 🟢 Case C: If user signed in AND authReady is already true, do nothing here.
+      // LoginForm handles cookie exchange and fetchDashboardContext cleanly without racing.
     });
   },
 
@@ -195,7 +211,15 @@ export const useTransitStore = create<TransitState>((set, get) => ({
         const historyRes = await apiFetch('/api/rides/history');
         
         const historyData = historyRes.ok ? await historyRes.json() : { trips: [] };
-        const trips = historyData.trips || [];
+        const trips: any[] = historyData.trips || [];
+
+        // 🟢 FIX: Find the latest ticket that is EITHER active OR awaiting review
+        const activeTicket = [...trips].reverse().find((t: any) => {
+          const isActive = ['Active', 'Scheduled', 'Paid', 'Pending'].includes(t.status);
+          const isAwaitingReview = t.status === 'Completed' && !t.reviewed;
+
+          return isActive || isAwaitingReview;
+        }) || null;
 
         set({
           profile: profileData.user,
@@ -205,11 +229,10 @@ export const useTransitStore = create<TransitState>((set, get) => ({
           userWallet: `₦${profileData.user?.balance ?? 0}`,
           tripHistory: trips,
           completedRuns: String(trips.filter((t: any) => t.status === 'Completed').length),
-          activeTicket: trips[trips.length - 1] || null,
+          activeTicket: activeTicket, // 🟢 Holds active ticket OR unreviewed completed ticket
           isLoading: false
         });
       }
-
     } catch (err: any) {
       set({ 
         error: err.message, 

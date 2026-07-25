@@ -1,44 +1,45 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase'; // Double check this path matches your root alias
 import { SignupForm } from '@/features/auth/components/SignupForm';
-import { ProfileCreationModal } from '@/features/auth/components/ProfileCreationModal'; // Adjust path if needed
+import { ProfileCreationModal } from '@/features/auth/components/ProfileCreationModal';
 import { useToastStore } from '@/store/useToastStore';
+import { useTransitStore } from '@/store/useTransitStore';
 
 export const SignupPage: React.FC = () => {
   const navigate = useNavigate();
-  const showToast = useToastStore.getState().showToast;
+  const showToast = useToastStore((state) => state.showToast);
+  const fetchDashboardContext = useTransitStore((state) => state.fetchDashboardContext);
 
-  // 1. Core structural state channels to feed into the modal layout portal
+  // Core structural state channels to feed into the modal layout portal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalContext, setModalContext] = useState<{ idToken: string; fullName: string } | null>(null);
 
-  // Step A: Intercept the base account generation success hook from the form 
+  // Step A: Intercept the base account generation success hook from the form
   const handleSignupSuccess = (idToken: string, fullName: string) => {
     setModalContext({ idToken, fullName });
     setIsModalOpen(true);
   };
 
-  // Step B: Disconnect client state from temporary Firebase login, drop modal, drop routing route
+  // Step B: Hydrate session context and route to dashboard upon profile completion
   const handleProfileFinalized = async () => {
     try {
-      // ⚠️ Critical: Terminates auto-sign in context initiated by 'createUserWithEmailAndPassword'
-      await signOut(auth);
-      
       setIsModalOpen(false);
-      showToast("Profile activation successful! Proceed to log in.", "success");
-      navigate('/login');
+      showToast("Profile activation successful! Welcome to ridR.", "success");
+
+      // 🟢 Re-hydrate user profile & role directly from HttpOnly session cookie
+      await fetchDashboardContext();
+
+      // Navigate straight to dashboard using the target returned in store state
+      const targetDashboard = useTransitStore.getState().targetDashboard;
+      navigate(targetDashboard || '/userdashboard');
     } catch (err) {
-      console.error("Post-onboarding session drop exception:", err);
-      // Fallback route navigation safely even if sign out errors
+      console.error("Post-onboarding session hydration failed:", err);
       navigate('/login');
     }
   };
 
   return (
     <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
-      
       {/* Conditionally unmount the base signup view card when the onboarding wizard goes active */}
       {!isModalOpen && (
         <SignupForm 

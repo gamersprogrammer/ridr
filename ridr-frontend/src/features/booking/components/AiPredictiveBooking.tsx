@@ -111,17 +111,17 @@ const executeInstantBooking = async () => {
     <Modal 
       isOpen={isOpen} 
       onClose={onClose} 
-      title={currentStep === 'seating' ? "Select Your Seat Location" : "ridR AI Smart Booking Engine"}
+      title={currentStep === 'seating' ? "Select Your Seat Location" : "ridR AI Smart Booking"}
     >
       <div className="p-6 flex flex-col gap-5 bg-white max-h-[85vh] overflow-y-auto">
         
         {/* STEP 1 VIEW LAYOUT: INFERENCE LOGIC BASELINE */}
-{currentStep === 'prediction' && (
+          {currentStep === 'prediction' && (
           <>
             <div className="flex flex-col gap-1">
               <Input
                 label="Where are you heading to outside school?"
-                placeholder="Enter off-campus destination (e.g., Ihiagwa, Nekede, Eziobodo)..."
+                placeholder="Owerri by douglas.."
                 value={prompt}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrompt(e.target.value)}
                 disabled={loading}
@@ -139,31 +139,78 @@ const executeInstantBooking = async () => {
             </div>
 
             {!prediction && !loading && (
-              <div className="flex flex-col gap-2 -mt-1">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Off-Campus Quick Prompts</span>
+              <div className="flex flex-col gap-3 -mt-1">
+                <span className="text-xs font-normal text-neutral-500 tracking-wide flex items-center gap-1.5">
+                  <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Off-Campus Quick Prompts
+                </span>
+
+                {/* Quick Selection Chips */}
                 <div className="flex flex-wrap gap-2">
                   <button 
                     type="button"
-                    onClick={() => { setPrompt('Heading back to my lodge at Ihiagwa'); handleAiInference('Heading back to my lodge at Ihiagwa'); }}
-                    className="text-[10px] font-bold px-2.5 py-1.5 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200 transition focus:outline-none"
+                    onClick={() => setPrompt('Heading back to my lodge at Ihiagwa')}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl transition duration-150 focus:outline-none ${
+                      prompt === 'Heading back to my lodge at Ihiagwa'
+                        ? 'bg-premium-white text-black border border-neutral-300'
+                        : 'bg-neutral-100 hover:bg-neutral-200 text-black active:bg-neutral-300'
+                    }`}
                   >
+                    <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
                     Return to Ihiagwa Lodge
                   </button>
+
                   <button 
                     type="button"
-                    onClick={() => { setPrompt('Going towards Nekede axis for the weekend'); handleAiInference('Going towards Nekede axis for the weekend'); }}
-                    className="text-[10px] font-bold px-2.5 py-1.5 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200 transition focus:outline-none"
+                    onClick={() => setPrompt('Going towards Nekede axis for the weekend')}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl transition duration-150 focus:outline-none ${
+                      prompt === 'Going towards Nekede axis for the weekend'
+                        ? 'bg-premium-white text-black border border-neutral-300'
+                        : 'bg-neutral-100 hover:bg-neutral-200 text-black active:bg-neutral-300'
+                    }`}
                   >
+                    <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
                     Move to Nekede Axis
                   </button>
+
                   <button 
                     type="button"
-                    onClick={() => { setPrompt('Heading to Eziobodo'); handleAiInference('Heading to Eziobodo'); }}
-                    className="text-[10px] font-bold px-2.5 py-1.5 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200 transition focus:outline-none"
+                    onClick={() => setPrompt('Heading to Eziobodo')}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl transition duration-150 focus:outline-none ${
+                      prompt === 'Heading to Eziobodo'
+                        ? 'bg-premium-white text-black border border-neutral-300'
+                        : 'bg-neutral-100 hover:bg-neutral-200 text-black active:bg-neutral-300'
+                    }`}
                   >
+                    <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
                     Exit to Eziobodo
                   </button>
                 </div>
+
+                {/* Primary Action Button */}
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => handleAiInference()}
+                  disabled={!prompt}
+                  className="w-full mt-1 inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2.5 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl shadow-sm transition focus:outline-none"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  AI ride book
+                </Button  >
               </div>
             )}
 
