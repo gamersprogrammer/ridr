@@ -7,13 +7,14 @@ import { apiFetch } from '@/lib/api'; // 🟢 Centralized cookie-enabled fetch w
 // Core Firebase Auth Driver Imports
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth } from '../../../lib/firebase'; 
+import { useTransitStore } from '@/store/useTransitStore';
 
 type UserRole = 'student' | 'lecturer' | 'staff' | 'driver';
 type EmailType = 'school' | 'personal';
 
 interface SignupFormProps {
   onSwitchToLogin: () => void;
-  onSuccess: (fullName: string) => void;
+  onSuccess: (idToken: string, fullName: string) => void;
 }
 
 export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSuccess }) => {
@@ -44,6 +45,16 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
     setLoading(true);
     
     try {
+      // 🟢 Step 0: Flush any stale Zustand state before registering
+      useTransitStore.setState({
+        profile: null,
+        targetDashboard: '/userdashboard',
+        activeBuses: [],
+        manifestLedger: [],
+        tripHistory: [],
+        activeTicket: null,
+      });
+
       // Step A: Create Firebase user account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
@@ -55,7 +66,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
       // Step C: Retrieve initial ID token to initiate session exchange
       const idToken = await userCredential.user.getIdToken();
 
-      // Step D: 🟢 Exchange ID token for secure HttpOnly session cookie
+      // Step D: Exchange ID token for secure HttpOnly session cookie
       const sessionResponse = await apiFetch('/api/auth/session/login', {
         method: 'POST',
         headers: {
@@ -68,8 +79,11 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSwitchToLogin, onSucce
         throw new Error('Failed to establish secure session cookie.');
       }
 
-      // 🚀 Notify parent layout of successful registration (No Bearer token passed!)
-      onSuccess(fullName.trim());
+      // Step E: 🟢 Hydrate Zustand with the new profile state (isProfileIncomplete = true)
+      await useTransitStore.getState().fetchDashboardContext();
+
+      // 🚀 Notify parent layout of successful registration
+      onSuccess(idToken, fullName);
 
     } catch (error: any) {
       console.error("Firebase registration validation failure:", error);

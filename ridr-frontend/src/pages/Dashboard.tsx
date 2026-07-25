@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/Input';
 
 // Zustand Store & Firebase Drivers
 import { useTransitStore } from '../store/useTransitStore'; 
-import { auth } from '../lib/firebase';
+// import { auth } from '../lib/firebase';
 import { PassengerRating } from '@/features/dashboard/components/PassengerRating';
 import { AiPredictiveBooking } from '@/features/booking/components/AiPredictiveBooking';
 import { PaystackMockModal } from '@/layouts/PaystackMockModal';
@@ -54,9 +54,9 @@ export const UserDashboard: React.FC = () => {
   const completedRuns = useTransitStore((state) => state.completedRuns);
   const activeTicket = useTransitStore((state) => state.activeTicket);
   const tripHistory = useTransitStore((state) => state.tripHistory);
-  const authReady = useTransitStore((state) => state.authReady);
-  const isAuthenticated = useTransitStore((state) => state.isAuthenticated);
-  const error = useTransitStore((state) => state.error);
+  // const authReady = useTransitStore((state) => state.authReady);
+  // const isAuthenticated = useTransitStore((state) => state.isAuthenticated);
+  // const error = useTransitStore((state) => state.error);
   // const applyVoucherCode = useTransitStore((state) => state.applyVoucherCode);
   const fetchDashboardContext = useTransitStore((state) => state.fetchDashboardContext);
 
@@ -90,44 +90,44 @@ export const UserDashboard: React.FC = () => {
 };
 
   // 🛡️ Guard A: Safe loading screen while global shell processes base layer tokens
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
-        <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
-          Verifying Campus Access Tokens...
-        </span>
-      </div>
-    );
-  }
+  // if (!authReady) {
+  //   return (
+  //     <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
+  //       <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
+  //       <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
+  //         Verifying Campus Access Tokens...
+  //       </span>
+  //     </div>
+  //   );
+  // }
 
-  // 🛡️ Guard B: Hold layout until data profiles stream down from server layers
-  if (isAuthenticated && !profile && !error) {
-    return (
-      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
-        <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
-          Loading...
-        </span>
-      </div>
-    );
-  }
+  // // 🛡️ Guard B: Hold layout until data profiles stream down from server layers
+  // if (isAuthenticated && !profile && !error) {
+  //   return (
+  //     <div className="min-h-screen bg-light-background flex flex-col items-center justify-center gap-3">
+  //       <Loader2 className="w-8 h-8 text-[#146321] animate-spin" />
+  //       <span className="text-xs text-neutral-400 font-semibold tracking-wide uppercase text-center">
+  //         Loading...
+  //       </span>
+  //     </div>
+  //   );
+  // }
 
-  // 🛡️ Guard C: Graceful network error boundary fallback layout
-  if (error && !profile) {
-    return (
-      <div className="min-h-screen bg-light-background flex flex-col items-center justify-center p-4">
-        <div className="max-w-sm text-center space-y-4">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h3 className="text-lg font-bold text-neutral-800">Network Error</h3>
-          <p className="text-xs text-neutral-500">{error}</p>
-          <Button onClick={() => window.location.reload()} className="!bg-neutral-900 !text-white text-xs py-2 px-4 rounded-xl">
-            Recalibrate Connection
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // // 🛡️ Guard C: Graceful network error boundary fallback layout
+  // if (error && !profile) {
+  //   return (
+  //     <div className="min-h-screen bg-light-background flex flex-col items-center justify-center p-4">
+  //       <div className="max-w-sm text-center space-y-4">
+  //         <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+  //         <h3 className="text-lg font-bold text-neutral-800">Network Error</h3>
+  //         <p className="text-xs text-neutral-500">{error}</p>
+  //         <Button onClick={() => window.location.reload()} className="!bg-neutral-900 !text-white text-xs py-2 px-4 rounded-xl">
+  //           Recalibrate Connection
+  //         </Button>
+  //       </div>
+  //     </div>
+  //   );
+  // }
   return (
     <div className="min-h-screen bg-light-background text-neutral-800 antialiased flex">
       
@@ -368,7 +368,7 @@ export const UserDashboard: React.FC = () => {
                 </div>
                 
                 <div className="md:col-span-6 w-full">
-                  <WalletTopUp onApplyVoucher={handleVoucherValidation} />
+                  <WalletTopUp />
                 </div>
               </div>
 

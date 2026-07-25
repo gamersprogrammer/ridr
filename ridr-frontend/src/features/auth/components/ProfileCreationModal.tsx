@@ -9,12 +9,14 @@ type UserRole = 'student' | 'lecturer' | 'staff' | 'driver';
 
 interface ProfileCreationModalProps {
   isOpen: boolean;
+  idToken?: string;
   fullName: string;      
   onProfileFinalized: (userData: any) => void;
 }
 
 export const ProfileCreationModal: React.FC<ProfileCreationModalProps> = ({
   isOpen,
+  idToken,
   fullName: initialFullName,
   onProfileFinalized
 }) => {
